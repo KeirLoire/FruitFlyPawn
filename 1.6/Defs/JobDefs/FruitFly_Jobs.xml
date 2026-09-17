@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+    <JobDef>
+        <defName>FlyMove</defName>
+        <driverClass>FruitFlyPawn.JobDriver_FlyMove</driverClass>
+        <reportString>moving (connectome-driven).</reportString>
+        <casualInterruptible>true</casualInterruptible>
+        <allowOpportunisticPrefix>false</allowOpportunisticPrefix>
+        <collideWithPawns>false</collideWithPawns>
+    </JobDef>
+
+    <JobDef>
+        <defName>FlyFlee</defName>
+        <driverClass>FruitFlyPawn.JobDriver_FlyFlee</driverClass>
+        <reportString>fleeing (Giant Fiber escape response).</reportString>
+        <casualInterruptible>false</casualInterruptible>
+        <allowOpportunisticPrefix>false</allowOpportunisticPrefix>
+        <collideWithPawns>false</collideWithPawns>
+    </JobDef>
+
+    <JobDef>
+        <defName>FlyForage</defName>
+        <driverClass>FruitFlyPawn.JobDriver_FlyForage</driverClass>
+        <reportString>foraging (olfactory-driven).</reportString>
+        <casualInterruptible>true</casualInterruptible>
+        <allowOpportunisticPrefix>false</allowOpportunisticPrefix>
+    </JobDef>
+
+    <JobDef>
+        <defName>FlyAttack</defName>
+        <driverClass>FruitFlyPawn.JobDriver_FlyAttack</driverClass>
+        <reportString>attacking (aggression circuit).</reportString>
+        <casualInterruptible>false</casualInterruptible>
+        <allowOpportunisticPrefix>false</allowOpportunisticPrefix>
+    </JobDef>
+
+    <JobDef>
+        <defName>FlyRest</defName>
+        <driverClass>FruitFlyPawn.JobDriver_FlyRest</driverClass>
+        <reportString>resting (low neural activity).</reportString>
+        <casualInterruptible>true</casualInterruptible>
+        <allowOpportunisticPrefix>false</allowOpportunisticPrefix>
+    </JobDef>
+</Defs>

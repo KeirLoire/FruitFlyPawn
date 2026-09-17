@@ -1,0 +1,116 @@
+using System;
+using FruitFlyPawn.Neural;
+using RimWorld;
+using Verse;
+
+namespace FruitFlyPawn
+{
+    /// <summary>
+    /// ThingComp that owns and drives the connectome neural simulation.
+    /// Attached to the fruit fly pawn via CompProperties_FlyBrain in XML.
+    /// 
+    /// Each tick interval:
+    /// 1. SensoryEncoder reads game state → input currents
+    /// 2. LIFSimulator runs N integration steps
+    /// 3. MotorDecoder reads motor neuron spike rates → FlyAction
+    /// 
+    /// The resulting FlyAction is consumed by JobGiver_FruitFlyPawn
+    /// to determine the pawn's next job.
+    /// </summary>
+    public class CompFlyBrain : ThingComp
+    {
+        private ConnectomeGraph connectome;
+        private LIFSimulator simulator;
+        private SensoryEncoder encoder;
+        private MotorDecoder decoder;
+
+        private int tickCounter;
+        private bool initialized;
+
+        public CompProperties_FlyBrain Props => (CompProperties_FlyBrain)props;
+        public MotorDecoder Decoder => decoder;
+        public SensoryEncoder Encoder => encoder;
+        public LIFSimulator Simulator => simulator;
+        public ConnectomeGraph Connectome => connectome;
+        public bool IsInitialized => initialized;
+
+        public override void PostSpawnSetup(bool respawningAfterLoad)
+        {
+            base.PostSpawnSetup(respawningAfterLoad);
+            InitializeIfNeeded();
+        }
+
+        private void InitializeIfNeeded()
+        {
+            if (initialized)
+                return;
+
+            try
+            {
+                connectome = ConnectomeGraph.GenerateSyntheticSubcircuit(Props.neuronCount);
+                simulator = new LIFSimulator(connectome.NeuronCount);
+                encoder = new SensoryEncoder();
+                decoder = new MotorDecoder();
+                initialized = true;
+
+                Log.Message($"[FruitFlyPawn] Neural simulation initialized for {parent.LabelShort}: " +
+                    $"{connectome.NeuronCount} neurons, {connectome.SynapseCount} synapses");
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"[FruitFlyPawn] Failed to initialize neural simulation: {ex}");
+            }
+        }
+
+        public override void CompTick()
+        {
+            base.CompTick();
+
+            Pawn pawn = parent as Pawn;
+            if (!initialized || pawn == null || pawn.Dead || pawn.Map == null)
+                return;
+
+            tickCounter++;
+            if (tickCounter < Props.ticksPerDecision)
+                return;
+
+            tickCounter = 0;
+
+            // Run the neural simulation pipeline
+            try
+            {
+                // Step 1: Encode sensory inputs from game state
+                encoder.Encode(pawn, simulator, connectome);
+
+                // Step 2: Run LIF simulation steps
+                simulator.RunSteps(connectome, Props.lifStepsPerTick);
+
+                // Step 3: Decode motor outputs into action
+                decoder.Decode(simulator, connectome, encoder);
+            }
+            catch (Exception ex)
+            {
+                Log.ErrorOnce($"[FruitFlyPawn] Neural simulation error: {ex.Message}", parent.thingIDNumber ^ 0x4F4C5942);
+            }
+        }
+
+        public override void PostPostApplyDamage(DamageInfo dinfo, float totalDamageDealt)
+        {
+            base.PostPostApplyDamage(dinfo, totalDamageDealt);
+
+            // Feed damage into nociceptor pathway
+            if (initialized && totalDamageDealt > 0)
+            {
+                encoder.NotifyDamage(totalDamageDealt);
+            }
+        }
+
+        public override string CompInspectStringExtra()
+        {
+            if (!initialized || decoder == null)
+                return null;
+
+            return $"Neural state: {decoder.CurrentAction}";
+        }
+    }
+}

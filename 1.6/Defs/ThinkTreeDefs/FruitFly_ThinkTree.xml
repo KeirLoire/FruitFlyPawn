@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+    <!-- Main ThinkTree: evaluated when the pawn needs a new job -->
+    <ThinkTreeDef>
+        <defName>FruitFlyMain</defName>
+        <thinkRoot Class="ThinkNode_Priority">
+            <subNodes>
+                <!-- Highest priority: flee when on fire -->
+                <li Class="RimWorld.ThinkNode_ConditionalBurning">
+                    <subNodes>
+                        <li Class="RimWorld.JobGiver_FleeDanger" />
+                    </subNodes>
+                </li>
+
+                <!-- Emergency: Giant Fiber escape response -->
+                <li Class="FruitFlyPawn.ThinkNode_FlyEmergency" />
+
+                <!-- Primary: Connectome-driven behavior selection -->
+                <li Class="FruitFlyPawn.JobGiver_FruitFlyPawn" />
+
+                <!-- Fallback: Basic wander if connectome yields nothing -->
+                <li Class="Verse.AI.JobGiver_WanderAnywhere">
+                    <wanderRadius>5</wanderRadius>
+                    <locomotionUrgency>Walk</locomotionUrgency>
+                </li>
+            </subNodes>
+        </thinkRoot>
+    </ThinkTreeDef>
+
+    <!-- Constant ThinkTree: evaluated every 30 ticks for urgent reactions -->
+    <ThinkTreeDef>
+        <defName>FruitFlyConstant</defName>
+        <thinkRoot Class="ThinkNode_Priority">
+            <subNodes>
+                <!-- Emergency escape from immediate threats -->
+                <li Class="FruitFlyPawn.ThinkNode_FlyEmergency" />
+            </subNodes>
+        </thinkRoot>
+    </ThinkTreeDef>
+</Defs>

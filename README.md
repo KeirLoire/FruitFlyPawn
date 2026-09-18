@@ -8,7 +8,7 @@
 
 ## About
 
-A wild humanoid pawn whose behavior is driven by a real neural connectome, hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster. The pawn spawns wild with an insect brain, producing emergent, biologically-grounded behavior. 
+A wild humanoid pawn whose behavior is driven by a real neural connectome, hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster.
 
 Can be tamed and recruited into your colony, though its behavior will always be driven by the connectome.
 

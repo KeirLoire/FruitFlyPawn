@@ -34,6 +34,7 @@ jobs:
           name: FruitFlyPawn
           path: |
             1.6\Assemblies
+            1.6\Defs
             About\About.xml
             About\Preview.png
             Textures\**\*.png

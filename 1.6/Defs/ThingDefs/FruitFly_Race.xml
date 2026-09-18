@@ -13,7 +13,7 @@
     <ThingDef ParentName="BasePawn">
         <defName>FruitFly_Connectome</defName>
         <label>fruit fly pawn</label>
-        <description>A wild humanoid whose mind has been replaced by a fruit fly neural connectome — hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster.\n\nUnlike other pawns, this creature doesn't follow scripted AI patterns. Its brain — a Leaky Integrate-and-Fire spiking neural network — processes threats, food, temperature, and other stimuli in real-time, producing unpredictable but lifelike insect behavior in a human body.\n\nWatch it flee from predators via its Giant Fiber escape circuit, forage using olfactory neurons, and rest when neural activity drops.\n\nCan be arrested and recruited into your colony, though its behavior will always be driven by the connectome.</description>
+        <description>A wild humanoid whose mind has been replaced by a fruit fly neural connectome with hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster.\n\nUnlike other pawns, this creature doesn't follow scripted AI patterns. Its brain is a Leaky Integrate-and-Fire spiking neural network which processes threats, food, temperature, and other stimuli in real-time, producing unpredictable but lifelike insect behavior in a human body.\n\nWatch it flee from harm via its Giant Fiber escape circuit, forage using olfactory neurons, and rest when neural activity drops.\n\nCan be arrested and recruited into your colony, though its behavior will always be driven by the connectome.</description>
         <statBases>
             <MoveSpeed>5.5</MoveSpeed>
             <MarketValue>500</MarketValue>

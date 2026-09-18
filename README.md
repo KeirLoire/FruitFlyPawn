@@ -8,7 +8,13 @@
 
 ## About
 
-A RimWorld mod featuring a wild humanoid pawn whose behavior is driven by a real neural connectome, hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster. The pawn spawns wild with an insect brain, producing emergent, biologically-grounded behavior. Can be tamed and recruited into your colony.
+A wild humanoid pawn whose behavior is driven by a real neural connectome, hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster. The pawn spawns wild with an insect brain, producing emergent, biologically-grounded behavior. 
+
+Can be tamed and recruited into your colony, though its behavior will always be driven by the connectome.
+
+Can only be spawned in Development mode via "Spawn Pawn..." under debug actions menu. Look for "FruitFly_ConnectomeKind"
+
+This is purely for experimental purposes.
 
 ## Prerequisites
 Requires Visual Studio with .NET Framework 4.8.0 SDK to compile the assemblies.

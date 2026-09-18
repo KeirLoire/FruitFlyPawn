@@ -10,7 +10,7 @@
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <Copy SourceFiles="$(OutDir)\$(AssemblyName).dll" DestinationFolder="$(ProjectDir)\..\..\..\Assemblies\" />
+    <Copy SourceFiles="$(OutDir)\$(AssemblyName).dll" DestinationFolder="$(ProjectDir)\..\..\Assemblies\" />
   </Target>
 
 </Project>

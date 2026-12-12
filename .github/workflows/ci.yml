@@ -22,19 +22,19 @@ jobs:
 
       - name: Restore dependencies
         run: |
-          msbuild 1.6\Source\FruitFlyPawn.sln /t:Restore /p:Configuration=Release
+          msbuild 1.7\Source\FruitFlyPawn.sln /t:Restore /p:Configuration=Release
 
       - name: Build assemblies
         run: |
-          msbuild 1.6\Source\FruitFlyPawn.sln /p:Configuration=Release
+          msbuild 1.7\Source\FruitFlyPawn.sln /p:Configuration=Release
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: FruitFlyPawn
           path: |
-            1.6\Assemblies
-            1.6\Defs
+            1.7\Assemblies
+            1.7\Defs
             About\About.xml
             About\Preview.png
             Textures\**\*.png

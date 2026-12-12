@@ -1,8 +1,8 @@
 <p align="center">
     <img src="https://github.com/KeirLoire/FruitFlyPawn/blob/master/About/Preview.png?raw=true" alt="FruitFlyPawn Preview"/><br>
     <b style="font-size:25px">FruitFlyPawn</b><br>
-    <a href="https://store.steampowered.com/app/294100/RimWorld/"><img src="https://img.shields.io/badge/rimworld-1.6-b5651d?label=RimWorld&style=flat&logo=rimworld" alt="RimWorld logo"/></a>
-    <a href="https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48"><img src="https://img.shields.io/badge/dotnet-4.8.0-512bd4?label=.NET%20Framework&style=flat&logo=dotnet" alt=".NET logo"/></a>
+    <a href="https://store.steampowered.com/app/294100/RimWorld/"><img src="https://img.shields.io/badge/rimworld-1.7.5028-b5651d?label=RimWorld&style=flat&logo=rimworld" alt="RimWorld logo"/></a>
+    <a href="https://dotnet.microsoft.com/en-us/download/dotnet/10.0"><img src="https://img.shields.io/badge/dotnet-10.0-512bd4?label=.NET%20&style=flat&logo=dotnet" alt=".NET logo"/></a>
     <a href="https://github.com/KeirLoire/FruitFlyPawn/commits/master"><img src="https://github.com/keirLoire/FruitFlyPawn/actions/workflows/ci.yml/badge.svg" alt="GitHub CI/CD"/></a>
 </p>
 
@@ -17,4 +17,4 @@ Can only be spawned in Development mode via "Spawn Pawn..." under debug actions 
 This is purely for experimental purposes.
 
 ## Prerequisites
-Requires Visual Studio with .NET Framework 4.8.0 SDK to compile the assemblies.
+Requires MSBuild with .NET 10 SDK to compile the assemblies.

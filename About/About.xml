@@ -4,9 +4,9 @@
   <author>KeirLoire</author>
   <packageId>KeirLoire.FruitFlyPawn</packageId>
   <modIconPath IgnoreIfNoMatchingField="True">About/FruitFlyPawn_Logo</modIconPath>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.0.1</modVersion>
   <supportedVersions>
-    <li>1.6</li>
+    <li>1.7</li>
   </supportedVersions>
   <description>A wild humanoid pawn whose behavior is driven by a real neural connectome with hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster.</description>
   <modDependencies>

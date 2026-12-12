@@ -93,7 +93,6 @@ namespace FruitFlyPawn.Neural
             if (pawn.Dead || pawn.Map == null)
                 return;
 
-            Temperature = new ThermalSense(pawn);
             EncodeLight(pawn, simulator, graph);
             ReadBodyState(pawn);
             if (SleepPressure > 0f)
@@ -163,7 +162,7 @@ namespace FruitFlyPawn.Neural
             // Nearest first, so equal brightness never pulls the pawn farther
             // into a lit area. Ignore small variations and uniform lighting.
             float minGlow = AmbientLight + MIN_LIGHT_CONTRAST;
-            if (minGlow > 1f || Temperature.Pressure >= 1f)
+            if (minGlow > 1f)
                 return;
 
             float bestGlow = AmbientLight;
@@ -174,8 +173,7 @@ namespace FruitFlyPawn.Neural
                 if (!cell.InBounds(map))
                     continue;
                 float glow = map.glowGrid.GroundGlowAt(cell);
-                if (glow < minGlow || glow <= bestGlow || !CanSeeLightTarget(pawn, cell)
-                    || !Temperature.AllowsLight(pawn, cell))
+                if (glow < minGlow || glow <= bestGlow || !CanSeeLightTarget(pawn, cell))
                     continue;
                 bestGlow = glow;
                 LightTarget = cell;
@@ -189,7 +187,7 @@ namespace FruitFlyPawn.Neural
             LightBearing = MathF.Atan2(LightTarget.z - origin.z, LightTarget.x - origin.x);
             // Keep moderate contrasts perceptible as the pawn approaches a lamp.
             InjectToChannel(simulator, graph, SensoryChannel.LightContrast,
-                MAX_SENSORY_CURRENT * MathF.Sqrt(bestGlow - AmbientLight) * (1f - Temperature.Pressure));
+                MAX_SENSORY_CURRENT * MathF.Sqrt(bestGlow - AmbientLight));
         }
 
         private static bool CanSeeLightTarget(Pawn pawn, IntVec3 cell)
@@ -207,7 +205,7 @@ namespace FruitFlyPawn.Neural
             return LightTarget.IsValid && LightTarget.InBounds(pawn.Map)
                 && pawn.Position.DistanceToSquared(LightTarget) <= LIGHT_RADIUS * LIGHT_RADIUS
                 && grid.GroundGlowAt(LightTarget) >= grid.GroundGlowAt(pawn.Position) + MIN_LIGHT_CONTRAST
-                && CanSeeLightTarget(pawn, LightTarget) && new ThermalSense(pawn).AllowsLight(pawn, LightTarget);
+                && CanSeeLightTarget(pawn, LightTarget);
         }
 
         internal bool ThermalTargetStillValid(Pawn pawn, bool emergency)
@@ -390,6 +388,7 @@ namespace FruitFlyPawn.Neural
 
         private void EncodeTemperature(Pawn pawn, LIFSimulator simulator, ConnectomeGraph graph)
         {
+            Temperature = new ThermalSense(pawn);
             if (Temperature.Pressure <= 0f)
                 return;
 

@@ -28,7 +28,7 @@ namespace FruitFlyPawn.Neural
             if (offset == 0f)
                 return;
 
-            // Fade phototaxis across the gap from comfortable to unsafe.
+            // Thermal pressure peaks at the safety limit. Beyond it, the alarm grows.
             var safe = GenTemperature.SafeTemperatureRange(pawn);
             float margin = Math.Max(1f, TooHot ? safe.max - comfort.max : comfort.min - safe.min);
             Pressure = Math.Min(1f, Math.Abs(offset) / margin);
@@ -37,14 +37,6 @@ namespace FruitFlyPawn.Neural
 
         private static float Offset(float temperature, FloatRange range) =>
             temperature - Math.Clamp(temperature, range.min, range.max);
-
-        public bool AllowsLight(Pawn pawn, IntVec3 cell)
-        {
-            if (Pressure >= 1f || !GenTemperature.TryGetTemperatureForCell(cell, pawn.Map, out float temperature))
-                return false;
-            float candidate = Offset(temperature, comfort);
-            return candidate * offset >= 0f && Math.Abs(candidate) <= Math.Abs(offset);
-        }
 
         // Accept partial relief, but don't cross the entire comfort band
         // into the opposite extreme. Temperature can change across doors.

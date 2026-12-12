@@ -40,9 +40,9 @@ For phototaxis, the pawn looks for a visible spot within five cells that is at l
 
 ### Temperature and light
 
-The pawn uses its own RimWorld comfort range, including clothing. Above that range, heat stimulates `SeekCooler`. Below it, cold stimulates `SeekWarmer`. Both compete with `SeekLight` and the other neural actions. The attraction to brighter spots fades as the pawn approaches the edge of its safe temperature range. Light still affects vision and sleep.
+The pawn uses its own RimWorld comfort range, including clothing. Above that range, heat stimulates `SeekCooler`. Below it, cold stimulates `SeekWarmer`. Light and temperature feed the network independently. If `SeekLight` wins, the pawn can follow a lamp even when that spot is hotter or colder than the pawn would prefer.
 
-For thermotaxis, the pawn looks up to 12 cells away for the nearest reachable comfortable spot. If none is available, it favors the spot that brings it closest to comfort without crossing into the opposite extreme. A lamp cannot lure the pawn somewhere more uncomfortable. The pawn checks the destination again before moving.
+For thermotaxis, the pawn looks up to 12 cells away for the nearest reachable comfortable spot. If none is available, it favors the spot that brings it closest to comfort without crossing into the opposite extreme. The pawn checks the destination again before moving.
 
 Outside the safe range, an available route to relief also stimulates the escape circuit. If the network selects thermal movement or a thermal `Flee`, the pawn can interrupt its job and sprint to that spot. A nearby threat, fire or fresh injury keeps its own escape direction. Without a better spot, temperature alone cannot trigger a blind sprint.
 

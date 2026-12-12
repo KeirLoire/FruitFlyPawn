@@ -41,7 +41,14 @@ namespace FruitFlyPawn
                 }
                 pawn.rotationTracker.FaceTarget(Food);
             };
-            eatToil.AddFinishAction(delegate
+            eatToil.WithProgressBarToilDelay(TargetIndex.A);
+            yield return eatToil;
+
+            // Cleanup also runs if a neural escape interrupts the meal.
+            // Consume the food only after the full eating delay.
+            Toil ingest = ToilMaker.MakeToil("FlyIngest");
+            ingest.defaultCompleteMode = ToilCompleteMode.Instant;
+            ingest.initAction = delegate
             {
                 if (Food != null && !Food.Destroyed)
                 {
@@ -52,9 +59,8 @@ namespace FruitFlyPawn
                         pawn.needs.food.CurLevel += nutrition;
                     }
                 }
-            });
-            eatToil.WithProgressBarToilDelay(TargetIndex.A);
-            yield return eatToil;
+            };
+            yield return ingest;
         }
     }
 }

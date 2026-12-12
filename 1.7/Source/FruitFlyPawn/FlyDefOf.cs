@@ -13,7 +13,6 @@ namespace FruitFlyPawn
         public static JobDef FlyForage;
         public static JobDef FlyAttack;
         public static JobDef FlyRest;
-        public static NeedDef FlyStamina;
 
         static FlyDefOf()
         {

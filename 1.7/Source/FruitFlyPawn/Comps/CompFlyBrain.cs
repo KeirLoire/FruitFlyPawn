@@ -98,10 +98,10 @@ namespace FruitFlyPawn
         {
             base.PostPostApplyDamage(dinfo, totalDamageDealt);
 
-            // Feed damage into nociceptor pathway
+            // Remember the stimulus only. A hit never orders a job.
             if (initialized && totalDamageDealt > 0)
             {
-                encoder.NotifyDamage(totalDamageDealt);
+                encoder.NotifyDamage(totalDamageDealt, dinfo.Instigator, dinfo.Angle);
             }
         }
 

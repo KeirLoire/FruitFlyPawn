@@ -1,3 +1,4 @@
+using System;
 using FruitFlyPawn.Neural;
 using RimWorld;
 using Verse;
@@ -6,42 +7,47 @@ using Verse.AI;
 namespace FruitFlyPawn
 {
     /// <summary>
-    /// Emergency escape behavior driven by the Giant Fiber system.
-    /// This is checked at the top of the ThinkTree priority list
-    /// and triggers an immediate flee response when the Giant Fiber
-    /// neurons fire above the emergency threshold.
-    /// 
-    /// In real Drosophila, the Giant Fiber is a pair of large neurons
-    /// that mediate extremely fast escape responses (< 10ms latency),
-    /// bypassing normal decision circuits.
+    /// Both think trees use the same neural decision. The constant tree can
+    /// interrupt an ongoing job without waiting for a second spike threshold.
     /// </summary>
     public class ThinkNode_FlyEmergency : ThinkNode_JobGiver
     {
+        private const int EscapeDistance = 15;
+
         protected override Job TryGiveJob(Pawn pawn)
         {
-            CompFlyBrain brain = pawn.TryGetComp<CompFlyBrain>();
-            if (brain == null || !brain.IsInitialized || brain.Decoder == null)
+            var brain = pawn.TryGetComp<CompFlyBrain>();
+            if (brain?.Decoder?.CurrentAction != FlyAction.Flee || !pawn.Spawned || pawn.DeadOrDowned)
+                return null;
+            if (pawn.CurJobDef == JobDefOf.Flee || pawn.CurJobDef == FlyDefOf.FlyFlee)
                 return null;
 
-            // Only trigger on Giant Fiber emergency threshold
-            if (!brain.Decoder.ChannelActivations.TryGetValue(MotorChannel.GiantFiber, out float gfActivation))
-                return null;
-
-            if (gfActivation < NeuralConstants.EMERGENCY_THRESHOLD)
-                return null;
-
-            // Emergency flee!
-            Thing threat = brain.Decoder.ThreatSource;
-            if (threat != null && !threat.Destroyed)
+            Thing source = brain.Decoder.ThreatSource;
+            bool hasSource = source != null && source.Spawned && source.Map == pawn.Map && source != pawn;
+            Job job = hasSource ? FleeUtility.FleeJob(pawn, source, EscapeDistance) : null;
+            if (job == null)
             {
-                Job fleeJob = FleeUtility.FleeJob(pawn, threat, 20);
-                if (fleeJob != null)
-                {
-                    return fleeJob;
-                }
+                // A hit can come from a vanished source or have no instigator.
+                // Use the impact direction when available, otherwise pick a heading.
+                float angle = brain.Encoder.EscapeHeading ?? Rand.Range(0f, 2f * MathF.PI);
+                var step = new IntVec3((int)(MathF.Cos(angle) * EscapeDistance), 0,
+                    (int)(MathF.Sin(angle) * EscapeDistance));
+                var target = (pawn.Position + step).ClampInsideMap(pawn.Map);
+
+                bool CanEscapeTo(IntVec3 cell) =>
+                    cell != pawn.Position && cell.Standable(pawn.Map)
+                    && (!hasSource || cell.DistanceToSquared(source.Position) > pawn.Position.DistanceToSquared(source.Position))
+                    && pawn.CanReach(cell, PathEndMode.OnCell, Danger.Some);
+
+                if (!CanEscapeTo(target) && !CellFinder.TryFindRandomCellNear(target, pawn.Map, 8, CanEscapeTo, out target))
+                    return null;
+
+                job = JobMaker.MakeJob(FlyDefOf.FlyFlee, target);
+                job.expiryInterval = 150;
             }
 
-            return null;
+            job.locomotionUrgency = LocomotionUrgency.Sprint;
+            return job;
         }
     }
 }

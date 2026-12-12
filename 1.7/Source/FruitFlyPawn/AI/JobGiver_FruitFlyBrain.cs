@@ -14,7 +14,6 @@ namespace FruitFlyPawn
     public class JobGiver_FruitFlyPawn : ThinkNode_JobGiver
     {
         private const int MOVE_DISTANCE = 5;
-        private const int FLEE_DISTANCE = 15;
         private const int FORAGE_SEARCH_RADIUS = 30;
 
         protected override Job TryGiveJob(Pawn pawn)
@@ -27,9 +26,6 @@ namespace FruitFlyPawn
 
             switch (action)
             {
-                case FlyAction.Flee:
-                    return TryMakeFleeJob(pawn, brain);
-
                 case FlyAction.Forage:
                     return TryMakeForageJob(pawn, brain);
 
@@ -40,8 +36,8 @@ namespace FruitFlyPawn
                 case FlyAction.TurnAndMove:
                     return TryMakeMoveJob(pawn, brain);
 
-                case FlyAction.Rest:
-                    return TryMakeRestJob(pawn, brain);
+                case FlyAction.Groom:
+                    return MakeGroomJob(pawn);
 
                 default:
                     return null;
@@ -78,35 +74,6 @@ namespace FruitFlyPawn
             job.locomotionUrgency = LocomotionUrgency.Walk;
             job.expiryInterval = 200;
             return job;
-        }
-
-        private Job TryMakeFleeJob(Pawn pawn, CompFlyBrain brain)
-        {
-            Thing threat = brain.Decoder.ThreatSource;
-            if (threat != null && !threat.Destroyed)
-            {
-                // Use RimWorld's built-in flee utility
-                Job fleeJob = FleeUtility.FleeJob(pawn, threat, FLEE_DISTANCE);
-                if (fleeJob != null)
-                    return fleeJob;
-            }
-
-            // Fallback: flee in the heading direction
-            float heading = brain.Decoder.HeadingAngle;
-            int dx = (int)(Math.Cos(heading) * FLEE_DISTANCE);
-            int dz = (int)(Math.Sin(heading) * FLEE_DISTANCE);
-            IntVec3 targetCell = pawn.Position + new IntVec3(dx, 0, dz);
-            targetCell = targetCell.ClampInsideMap(pawn.Map);
-
-            if (targetCell.Standable(pawn.Map) && pawn.CanReach(targetCell, PathEndMode.OnCell, Danger.Some))
-            {
-                Job job = JobMaker.MakeJob(FlyDefOf.FlyFlee, targetCell);
-                job.locomotionUrgency = LocomotionUrgency.Sprint;
-                job.expiryInterval = 150;
-                return job;
-            }
-
-            return null;
         }
 
         private Job TryMakeForageJob(Pawn pawn, CompFlyBrain brain)
@@ -153,7 +120,7 @@ namespace FruitFlyPawn
             return null;
         }
 
-        private Job TryMakeRestJob(Pawn pawn, CompFlyBrain brain)
+        private static Job MakeGroomJob(Pawn pawn)
         {
             Job job = JobMaker.MakeJob(FlyDefOf.FlyRest, pawn.Position);
             job.expiryInterval = 120;

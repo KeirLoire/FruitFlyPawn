@@ -5,15 +5,15 @@
         <defName>FruitFlyMain</defName>
         <thinkRoot Class="ThinkNode_Priority">
             <subNodes>
-                <!-- Highest priority: flee when on fire -->
-                <li Class="RimWorld.ThinkNode_ConditionalBurning">
+                <!-- Only a decoded escape response takes priority over sleep. -->
+                <li Class="FruitFlyPawn.ThinkNode_FlyEmergency" />
+
+                <!-- The sorter checks vanilla sleep priority, including the timetable. -->
+                <li Class="ThinkNode_PrioritySorter">
                     <subNodes>
-                        <li Class="RimWorld.JobGiver_FleeDanger" />
+                        <li Class="RimWorld.JobGiver_GetRest" />
                     </subNodes>
                 </li>
-
-                <!-- Emergency: Giant Fiber escape response -->
-                <li Class="FruitFlyPawn.ThinkNode_FlyEmergency" />
 
                 <!-- Primary: Connectome-driven behavior selection -->
                 <li Class="FruitFlyPawn.JobGiver_FruitFlyPawn" />

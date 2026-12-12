@@ -8,7 +8,7 @@
 
 ## About
 
-A wild humanoid pawn uses a spiking neural network to decide when to move, forage, flee, or rest. It keeps that network after recruitment.
+A wild humanoid pawn uses a spiking neural network to decide when to move, forage, flee, or groom. It keeps that network after recruitment.
 
 Spawn `FruitFly_ConnectomeKind` with **Development mode → Debug actions → Spawn pawn**. Select the pawn and check **Neural state** for its current action and network.
 
@@ -16,7 +16,7 @@ Spawn `FruitFly_ConnectomeKind` with **Development mode → Debug actions → Sp
 
 **Synthetic** works out of the box with Harmony. Each pawn gets a deterministic 668-neuron network. No dataset, Python installation, or network access is required.
 
-**MaleCNS v1.0** uses the connections between traced bodies in the [Male CNS Connectome Project](https://male-cns.janelia.org/). Download these three original Feather files from [Janelia](https://male-cns.janelia.org/download/) and place them directly in `steamapps/common/RimWorld/Mods/FruitFlyPawn/1.7/Assemblies/`, beside `FruitFlyPawn.dll`. Keep their filenames unchanged.
+**MaleCNS v1.0** uses the connections between traced bodies in the [Male CNS Connectome Project](https://male-cns.janelia.org/). Download these three original Feather files from [Janelia](https://male-cns.janelia.org/download/) and place them beside `FruitFlyPawn.dll` in the mod's `1.7/Assemblies/` folder. For a Steam Workshop installation, use `Steam/steamapps/workshop/content/294100/3803782931/1.7/Assemblies/`. Keep their filenames unchanged.
 
 - [`body-annotations-male-cns-v1.0-minconf-0.5.feather`](https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/body-annotations-male-cns-v1.0-minconf-0.5.feather)
 - [`body-neurotransmitters-male-cns-v1.0.feather`](https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/body-neurotransmitters-male-cns-v1.0.feather)
@@ -28,21 +28,25 @@ The three downloads total about 1.11 GB. The first load builds a shared graph an
 
 ## What drives the pawn
 
+Both networks read the pawn's needs. Hunger strengthens the scent of nearby food. Low Rest makes the pawn less sensitive to movement. Low Mood makes danger more noticeable and food less appealing. RimWorld handles sleep using the pawn's Rest need and schedule. Grooming is a short pause while awake.
+
+Ongoing pain stimulates the pain channel and heightens sensitivity to danger. A fresh injury briefly adds a danger signal. If the network selects flight, the pawn can interrupt its current job and sprint away from the source. Some injuries produce no escape response.
+
 The loader selects the 165,122 bodies whose annotation status is `Traced`. It keeps all 25,563,197 directed connections between them, including single-synapse connections. Their original `weight` values total 124,025,046 synapses. It skips connections to untraced segments. The source files stay unchanged.
 
 These counts describe anatomy. The simulation estimates electrical effects. Each spike delivers its connection counts on the next simulation step. The model treats GABA, histamine and glutamate predictions as inhibitory and other or unknown transmitters as excitatory. It scales each target's input by `70 / max(100, total incoming synapses)`. This gain and the game actions are modeling choices.
 
 | RimWorld stimulus | Stimulated cells |
 | --- | --- |
-| Approaching threat | LC4 and LPLC2 |
+| Nearby threat, close fire or recent injury | LC4 and LPLC2 |
 | Nearby motion | T4a–d and T5a–d |
 | Food | ORN_DM1, ORN_DM2 and ORN_VA2 |
 | Fire | ORN_DA2 and ORN_DL5 |
 | Temperature | Thermosensory class |
 | Weather | Wind/gravity and grooming subclasses |
-| Damage | Tactile mechanosensory class |
+| Pain and recent injury | Tactile mechanosensory class |
 
-The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for rest. These are gameplay proxies. RimWorld still handles the jobs, targets and paths. This experiment does not reproduce a living fly's behavior.
+The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming. These are gameplay proxies. RimWorld still handles the jobs, targets and paths. This experiment does not reproduce a living fly's behavior.
 
 ## Credits and building
 

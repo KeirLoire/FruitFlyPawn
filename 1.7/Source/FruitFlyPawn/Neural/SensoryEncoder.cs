@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using RimWorld;
 using Verse;
 using Verse.AI;
@@ -19,16 +18,25 @@ namespace FruitFlyPawn.Neural
         private const float MAX_SENSORY_CURRENT = 5.0f;
         private const float COMFORTABLE_TEMP_MIN = 10f;
         private const float COMFORTABLE_TEMP_MAX = 35f;
-        private const float DAMAGE_IMPULSE_STRENGTH = 8.0f;
+        private const float DAMAGE_FOR_FULL_SIGNAL = 6f;
         private const float DAMAGE_DECAY = 0.9f;
 
-        private float damageAccumulator;
-        private IntVec3 lastThreatPosition = IntVec3.Invalid;
-        private IntVec3 lastFoodPosition = IntVec3.Invalid;
+        private float injury;
+        private Thing injurySource;
+        private float? impactHeading;
+        private float dangerSignal;
+        private float dangerGain;
+        private float motionGain;
+        private float foodGain;
+        private float pain;
+
+        // Direction and target are useful only if escape wins in the motor decoder.
+        public Thing EscapeSource { get; private set; }
+        public float? EscapeHeading { get; private set; }
 
         /// <summary>
         /// Direction from the pawn toward the nearest threat, in radians.
-        /// Used by MotorDecoder to determine flee direction.
+        /// Used by MotorDecoder to orient attacks.
         /// </summary>
         public float ThreatBearing { get; private set; }
 
@@ -56,33 +64,73 @@ namespace FruitFlyPawn.Neural
             simulator.ClearInputs();
             NearestThreat = null;
             NearestFood = null;
+            EscapeSource = null;
+            EscapeHeading = null;
+            dangerSignal = 0f;
 
             if (pawn.Dead || pawn.Map == null)
                 return;
 
-            EncodeThreatProximity(pawn, simulator, graph);
+            ReadBodyState(pawn);
+            EncodeThreatProximity(pawn);
             EncodeMotionDetection(pawn, simulator, graph);
             EncodeFoodGradient(pawn, simulator, graph);
             EncodeDangerOlfactory(pawn, simulator, graph);
             EncodeTemperature(pawn, simulator, graph);
             EncodeMechanosensory(pawn, simulator, graph);
-            EncodeNociception(pawn, simulator, graph);
+            EncodeInjury(pawn, simulator, graph);
+
+            // Reuse the looming input for salient hazards. Neither this signal
+            // nor pain writes to a motor neuron or selects a flee job.
+            InjectToChannel(simulator, graph, SensoryChannel.VisualLooming,
+                MAX_SENSORY_CURRENT * dangerSignal * dangerGain);
         }
 
-        /// <summary>
-        /// Notify the encoder that the pawn took damage.
-        /// Triggers nociceptor activation on the next encoding cycle.
-        /// </summary>
-        public void NotifyDamage(float amount)
+        private void ReadBodyState(Pawn pawn)
         {
-            damageAccumulator += amount * DAMAGE_IMPULSE_STRENGTH;
+            float mood = Math.Clamp(pawn.needs?.mood?.CurLevelPercentage ?? 0.5f, 0f, 1f);
+            float rest = Math.Clamp(pawn.needs?.rest?.CurLevelPercentage ?? 1f, 0f, 1f);
+            pain = Math.Clamp(pawn.health?.hediffSet?.PainTotal ?? 0f, 0f, 1f);
+
+            // These gains translate RimWorld needs into sensory sensitivity.
+            // They don't change the shared wiring or add fictitious stimuli.
+            dangerGain = 1.25f - 0.5f * mood + 0.25f * pain;
+            foodGain = 0.85f + 0.3f * mood;
+            motionGain = 0.5f + 0.5f * rest;
         }
 
-        private void EncodeThreatProximity(Pawn pawn, LIFSimulator simulator, ConnectomeGraph graph)
+        public void NotifyDamage(float amount, Thing source = null, float angle = -1f)
         {
-            if (!graph.SensoryNeurons.ContainsKey(SensoryChannel.VisualLooming))
+            if (amount <= 0f)
                 return;
 
+            injury = Math.Min(1f, injury + amount / DAMAGE_FOR_FULL_SIGNAL);
+            injurySource = source;
+            // RimWorld's travel angle starts at north. The decoder uses radians from east.
+            impactHeading = angle >= 0f ? (90f - angle) * MathF.PI / 180f : null;
+        }
+
+        private void SenseDanger(Pawn pawn, float strength, Thing source, float? heading = null)
+        {
+            if (strength < dangerSignal)
+                return;
+
+            dangerSignal = strength;
+            if (source != null && source != pawn && source.Spawned && source.Map == pawn.Map
+                && source.Position != pawn.Position)
+            {
+                EscapeSource = source;
+                EscapeHeading = MathF.Atan2(pawn.Position.z - source.Position.z, pawn.Position.x - source.Position.x);
+            }
+            else if (heading.HasValue)
+            {
+                EscapeSource = null;
+                EscapeHeading = heading;
+            }
+        }
+
+        private void EncodeThreatProximity(Pawn pawn)
+        {
             // Find nearest hostile pawn or threat
             float nearestDist = MAX_THREAT_DISTANCE;
             Thing nearestThreat = null;
@@ -91,7 +139,7 @@ namespace FruitFlyPawn.Neural
             for (int i = 0; i < threats.Count; i++)
             {
                 Thing threat = threats[i].Thing;
-                if (threat == null || threat.Destroyed)
+                if (threat == null || !threat.Spawned || threat.Map != pawn.Map)
                     continue;
 
                 float dist = pawn.Position.DistanceTo(threat.Position);
@@ -105,20 +153,12 @@ namespace FruitFlyPawn.Neural
             if (nearestThreat != null)
             {
                 NearestThreat = nearestThreat;
-                lastThreatPosition = nearestThreat.Position;
-
-                // Looming response: stronger as threat gets closer (inverse distance)
-                // This mimics LC4/LPLC2 looming detector neurons in Drosophila
-                float activation = 1.0f - (nearestDist / MAX_THREAT_DISTANCE);
-                activation = Math.Max(0f, Math.Min(1f, activation));
-                float current = activation * MAX_SENSORY_CURRENT;
+                SenseDanger(pawn, 1f - nearestDist / MAX_THREAT_DISTANCE, nearestThreat);
 
                 // Compute bearing angle
                 ThreatBearing = (float)Math.Atan2(
                     nearestThreat.Position.z - pawn.Position.z,
                     nearestThreat.Position.x - pawn.Position.x);
-
-                InjectToChannel(simulator, graph, SensoryChannel.VisualLooming, current);
             }
         }
 
@@ -146,7 +186,7 @@ namespace FruitFlyPawn.Neural
             motionSignal = Math.Min(motionSignal, 1.0f);
             if (motionSignal > 0.01f)
             {
-                InjectToChannel(simulator, graph, SensoryChannel.VisualMotion, motionSignal * MAX_SENSORY_CURRENT * 0.5f);
+                InjectToChannel(simulator, graph, SensoryChannel.VisualMotion, motionSignal * MAX_SENSORY_CURRENT * 0.5f * motionGain);
             }
         }
 
@@ -168,7 +208,6 @@ namespace FruitFlyPawn.Neural
             if (bestFood != null)
             {
                 NearestFood = bestFood;
-                lastFoodPosition = bestFood.Position;
 
                 float dist = pawn.Position.DistanceTo(bestFood.Position);
                 float activation = 1.0f - (dist / MAX_FOOD_DISTANCE);
@@ -182,7 +221,7 @@ namespace FruitFlyPawn.Neural
                     hungerMultiplier = 1.0f + (1.0f - foodNeed.CurLevelPercentage) * 2.0f;
                 }
 
-                float current = activation * MAX_SENSORY_CURRENT * 0.7f * hungerMultiplier;
+                float current = activation * MAX_SENSORY_CURRENT * 0.7f * hungerMultiplier * foodGain;
 
                 FoodBearing = (float)Math.Atan2(
                     bestFood.Position.z - pawn.Position.z,
@@ -198,21 +237,23 @@ namespace FruitFlyPawn.Neural
                 return;
 
             // Fire/smoke detection via olfactory danger channel
-            float dangerSignal = 0f;
+            float smoke = 0f;
             List<Thing> fires = pawn.Map.listerThings.ThingsOfDef(ThingDefOf.Fire);
             for (int i = 0; i < fires.Count; i++)
             {
                 float dist = pawn.Position.DistanceTo(fires[i].Position);
                 if (dist < 15f)
                 {
-                    dangerSignal += (1.0f - dist / 15f) * 0.3f;
+                    smoke += (1.0f - dist / 15f) * 0.3f;
+                    if (dist < 4f)
+                        SenseDanger(pawn, 1f - dist / 4f, fires[i]);
                 }
             }
 
-            dangerSignal = Math.Min(dangerSignal, 1.0f);
-            if (dangerSignal > 0.01f)
+            if (smoke > 0.01f)
             {
-                InjectToChannel(simulator, graph, SensoryChannel.OlfactoryDanger, dangerSignal * MAX_SENSORY_CURRENT * 0.6f);
+                InjectToChannel(simulator, graph, SensoryChannel.OlfactoryDanger,
+                    Math.Min(smoke, 1f) * MAX_SENSORY_CURRENT * 0.6f * dangerGain);
             }
         }
 
@@ -270,17 +311,22 @@ namespace FruitFlyPawn.Neural
             }
         }
 
-        private void EncodeNociception(Pawn pawn, LIFSimulator simulator, ConnectomeGraph graph)
+        private void EncodeInjury(Pawn pawn, LIFSimulator simulator, ConnectomeGraph graph)
         {
-            if (!graph.SensoryNeurons.ContainsKey(SensoryChannel.Nociceptor))
+            // Chronic pain sustains nociception but has no direction. Only a
+            // recent hit contributes a temporary alarm and a source to avoid.
+            InjectToChannel(simulator, graph, SensoryChannel.Nociceptor,
+                MAX_SENSORY_CURRENT * Math.Min(2f, pain + 1.5f * injury));
+            if (injury <= 0f)
                 return;
 
-            // Decay damage accumulator
-            if (damageAccumulator > 0.01f)
+            SenseDanger(pawn, injury, injurySource, impactHeading);
+            injury *= DAMAGE_DECAY;
+            if (injury < 0.05f)
             {
-                float current = Math.Min(damageAccumulator, MAX_SENSORY_CURRENT * 2f);
-                InjectToChannel(simulator, graph, SensoryChannel.Nociceptor, current);
-                damageAccumulator *= DAMAGE_DECAY;
+                injury = 0f;
+                injurySource = null;
+                impactHeading = null;
             }
         }
 

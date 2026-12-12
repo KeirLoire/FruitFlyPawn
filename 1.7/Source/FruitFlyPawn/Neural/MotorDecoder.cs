@@ -15,7 +15,7 @@ namespace FruitFlyPawn.Neural
         Flee = 3,
         Forage = 4,
         Attack = 5,
-        Rest = 6
+        Groom = 6
     }
 
     /// <summary>
@@ -46,8 +46,7 @@ namespace FruitFlyPawn.Neural
         public Dictionary<MotorChannel, float> ChannelActivations { get; private set; }
 
         /// <summary>
-        /// Reference to the nearest threat, provided by SensoryEncoder.
-        /// Used for flee targeting.
+        /// Source of the strongest escape stimulus, if it is still present.
         /// </summary>
         public Thing ThreatSource { get; set; }
 
@@ -91,16 +90,15 @@ namespace FruitFlyPawn.Neural
             }
 
             // Transfer targeting info from encoder
-            ThreatSource = encoder.NearestThreat;
+            ThreatSource = encoder.EscapeSource;
             FoodTarget = encoder.NearestFood;
-            AttackTarget = encoder.NearestThreat; // Reuse threat as attack target
+            AttackTarget = encoder.NearestThreat; // Never attack solely because something caused damage.
 
             // Priority 1: Giant Fiber emergency escape (highest priority, hardwired)
             if (ChannelActivations[MotorChannel.GiantFiber] >= NeuralConstants.EMERGENCY_THRESHOLD)
             {
                 CurrentAction = FlyAction.Flee;
-                // Flee direction: away from threat
-                HeadingAngle = encoder.ThreatBearing + (float)Math.PI; // Opposite direction
+                HeadingAngle = encoder.EscapeHeading ?? 0f;
                 return;
             }
 
@@ -115,7 +113,7 @@ namespace FruitFlyPawn.Neural
             {
                 bestActivation = fleeActivation;
                 bestAction = FlyAction.Flee;
-                bestHeading = encoder.ThreatBearing + (float)Math.PI;
+                bestHeading = encoder.EscapeHeading ?? 0f;
             }
 
             // Check attack
@@ -157,24 +155,23 @@ namespace FruitFlyPawn.Neural
                 bestHeading = HeadingAngle + turnBias;
             }
 
-            // Check grooming/rest
+            // Grooming is a short idle action. RimWorld handles sleep separately.
             float groomActivation = ChannelActivations[MotorChannel.Groom];
             if (groomActivation > bestActivation)
             {
                 bestActivation = groomActivation;
-                bestAction = FlyAction.Rest;
+                bestAction = FlyAction.Groom;
             }
 
-            // If nothing above threshold, default to rest or wander
+            // If nothing above threshold, default to grooming or wandering
             if (bestAction == FlyAction.None)
             {
-                // Low neural activity → rest/groom
                 float totalActivity = 0f;
                 foreach (var kvp in ChannelActivations)
                     totalActivity += kvp.Value;
 
                 if (totalActivity < 0.1f)
-                    bestAction = FlyAction.Rest;
+                    bestAction = FlyAction.Groom;
                 else
                     bestAction = FlyAction.MoveForward; // Default to gentle wandering
             }

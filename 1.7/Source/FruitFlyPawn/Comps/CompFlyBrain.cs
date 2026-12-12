@@ -47,7 +47,7 @@ namespace FruitFlyPawn
 
             try
             {
-                connectome = ConnectomeGraph.GenerateSyntheticSubcircuit(Props.neuronCount);
+                connectome = FruitFlyPawnMod.MaleCns ?? ConnectomeGraph.GenerateSyntheticSubcircuit(Props.neuronCount);
                 simulator = new LIFSimulator(connectome.NeuronCount);
                 encoder = new SensoryEncoder();
                 decoder = new MotorDecoder();
@@ -110,7 +110,8 @@ namespace FruitFlyPawn
             if (!initialized || decoder == null)
                 return null;
 
-            return $"Neural state: {decoder.CurrentAction}";
+            string source = connectome.IsMaleCns ? "MaleCNS v1.0" : "Synthetic";
+            return $"Neural state: {decoder.CurrentAction} ({source})";
         }
     }
 }

@@ -13,7 +13,10 @@ namespace FruitFlyPawn.Neural
         GABA = 1,           // Inhibitory
         Glutamate = 2,      // Can be excitatory or inhibitory
         Dopamine = 3,       // Modulatory (reward/learning)
-        Serotonin = 4       // Modulatory
+        Serotonin = 4,
+        Histamine = 5,
+        Octopamine = 6,
+        Unknown = 7
     }
 
     /// <summary>
@@ -32,18 +35,17 @@ namespace FruitFlyPawn.Neural
     }
 
     /// <summary>
-    /// Motor output channels mapped to descending neuron groups.
-    /// Each channel corresponds to a known descending neuron type in Drosophila.
+    /// Game actions read from groups of neurons. The action mapping is a modeling choice.
     /// </summary>
     public enum MotorChannel : byte
     {
-        ForwardWalk = 0,    // DNp20 - forward locomotion
-        TurnLeft = 1,       // DNpe017 asymmetric - left turn
-        TurnRight = 2,      // DNpe017 asymmetric - right turn
-        GiantFiber = 3,     // GF1/GF2 - emergency escape jump
-        Forage = 4,         // Proboscis extension / feeding
-        Attack = 5,         // Aggression / mandible strike
-        Groom = 6           // Self-grooming / rest behavior
+        ForwardWalk = 0,
+        TurnLeft = 1,
+        TurnRight = 2,
+        GiantFiber = 3,
+        Forage = 4,
+        Attack = 5,
+        Groom = 6
     }
 
     public static class NeuralConstants

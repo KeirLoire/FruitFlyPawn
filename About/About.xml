@@ -8,7 +8,9 @@
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>
-  <description>A wild humanoid pawn whose behavior is driven by a real neural connectome with hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster.</description>
+  <description>A wild humanoid pawn with a fruit fly's view of the world. It uses a synthetic spiking network by default. 
+  
+Add the optional MaleCNS v1.0 files to use the recorded connections between traced fruit fly neurons. Select the pawn to see which network is active.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

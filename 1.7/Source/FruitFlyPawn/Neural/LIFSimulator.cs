@@ -19,6 +19,7 @@ namespace FruitFlyPawn.Neural
         // Neuron state arrays
         private float[] membranePotentials;
         private float[] inputCurrents;
+        private float[] synapticCurrents;
         private bool[] spiked;
         private float[] refractoryTimers;
 
@@ -84,7 +85,7 @@ namespace FruitFlyPawn.Neural
         }
 
         /// <summary>
-        /// Clear all input currents. Called before each sensory encoding phase.
+        /// Clear external inputs without losing pending MaleCNS spikes.
         /// </summary>
         public void ClearInputs()
         {
@@ -103,21 +104,18 @@ namespace FruitFlyPawn.Neural
         /// </summary>
         public void Step(ConnectomeGraph graph)
         {
-            // Clear spike flags from previous step
+            // Deliver each recorded spike exactly once, independent of body ID
+            // order, including spikes from the end of the previous decision.
+            var gain = graph.InputGain;
+            if (gain != null)
+                PropagateMaleCnsSpikes(graph);
             Array.Clear(spiked, 0, neuronCount);
-
-            // Phase 1: Propagate previous spikes through synapses
-            // For each neuron that spiked, add weighted current to all post-synaptic targets
-            for (int pre = 0; pre < neuronCount; pre++)
-            {
-                // We check membrane potential to see if neuron fired last step
-                // (using the spikeRates as a proxy isn't precise enough;
-                //  we track via a separate mechanism below)
-            }
 
             // Phase 2: Leaky integration of membrane potential
             for (int i = 0; i < neuronCount; i++)
             {
+                spikeRates[i] *= SPIKE_RATE_DECAY;
+
                 // Skip neurons in refractory period
                 if (refractoryTimers[i] > 0)
                 {
@@ -128,17 +126,24 @@ namespace FruitFlyPawn.Neural
                 // dV/dt = -(V - V_rest)/tau + I/C
                 // Using forward Euler integration:
                 // V(t+dt) = V(t) + dt * (-(V(t) - V_rest)/tau + I(t))
-                float dv = dt * (-(membranePotentials[i] - vRest) / tau + inputCurrents[i]);
+                float current = inputCurrents[i];
+                if (gain != null)
+                    current += synapticCurrents[i] * gain[i];
+                float dv = dt * (-(membranePotentials[i] - vRest) / tau + current);
                 membranePotentials[i] += dv;
 
                 // Phase 3: Threshold check
                 if (membranePotentials[i] >= vThreshold)
                 {
                     spiked[i] = true;
+                    spikeRates[i] += SPIKE_RATE_INCREMENT;
                     membranePotentials[i] = vReset;
                     refractoryTimers[i] = refractoryPeriod;
 
-                    // Propagate spike to all post-synaptic neurons
+                    // Standalone mode retains its original immediate propagation.
+                    if (gain != null)
+                        continue;
+
                     int rowStart = graph.RowPointers[i];
                     int rowEnd = graph.RowPointers[i + 1];
                     for (int j = rowStart; j < rowEnd; j++)
@@ -162,15 +167,23 @@ namespace FruitFlyPawn.Neural
                     }
                 }
             }
+        }
 
-            // Phase 4: Update exponential moving average spike rates
-            for (int i = 0; i < neuronCount; i++)
+        private void PropagateMaleCnsSpikes(ConnectomeGraph graph)
+        {
+            synapticCurrents ??= new float[neuronCount];
+            Array.Clear(synapticCurrents);
+            for (int pre = 0; pre < neuronCount; pre++)
             {
-                spikeRates[i] *= SPIKE_RATE_DECAY;
-                if (spiked[i])
-                {
-                    spikeRates[i] += SPIKE_RATE_INCREMENT;
-                }
+                if (!spiked[pre])
+                    continue;
+
+                // The table contains unsigned counts. The sign is a model
+                // assumption based on the presynaptic transmitter prediction.
+                float sign = graph.NeurotransmitterTypes[pre] is Neurotransmitter.GABA
+                    or Neurotransmitter.Histamine or Neurotransmitter.Glutamate ? -1f : 1f;
+                for (int j = graph.RowPointers[pre]; j < graph.RowPointers[pre + 1]; j++)
+                    synapticCurrents[graph.ColumnIndices[j]] += sign * graph.SynapseWeights[j];
             }
         }
 
@@ -216,6 +229,8 @@ namespace FruitFlyPawn.Neural
             Array.Clear(spiked, 0, neuronCount);
             Array.Clear(refractoryTimers, 0, neuronCount);
             Array.Clear(spikeRates, 0, neuronCount);
+            if (synapticCurrents != null)
+                Array.Clear(synapticCurrents);
         }
     }
 }

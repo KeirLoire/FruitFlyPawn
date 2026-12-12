@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Collections.Generic;
 using Verse;
 
@@ -13,17 +12,21 @@ namespace FruitFlyPawn.Neural
     /// - RowPointers[i] gives the index into ColumnIndices/SynapseWeights
     ///   where neuron i's outgoing synapses begin
     /// - ColumnIndices[j] gives the post-synaptic neuron index
-    /// - SynapseWeights[j] gives the synaptic weight (positive = excitatory, negative = inhibitory)
+    /// - SynapseWeights[j] holds a synthetic weight or the raw MaleCNS synapse count
     /// </summary>
-    public class ConnectomeGraph
+    public partial class ConnectomeGraph
     {
         public int NeuronCount { get; private set; }
         public int SynapseCount { get; private set; }
+        public int ConnectionCount => ColumnIndices.Length;
+        public long[] BodyIds { get; private set; }
+        public bool IsMaleCns => BodyIds != null;
+        internal float[] InputGain { get; private set; }
 
         // CSR arrays
         public int[] RowPointers { get; private set; }      // Length: NeuronCount + 1
-        public int[] ColumnIndices { get; private set; }     // Length: SynapseCount
-        public float[] SynapseWeights { get; private set; }  // Length: SynapseCount
+        public int[] ColumnIndices { get; private set; }     // Length: ConnectionCount
+        public float[] SynapseWeights { get; private set; }  // Length: ConnectionCount
 
         // Neuron metadata
         public NeuronType[] Types { get; private set; }             // Length: NeuronCount
@@ -40,12 +43,7 @@ namespace FruitFlyPawn.Neural
         }
 
         /// <summary>
-        /// Generates a biologically-inspired synthetic subcircuit for development.
-        /// This creates a small-world network mimicking the structure of a Drosophila
-        /// visual-motor subcircuit with sensory, interneuron, and motor layers.
-        /// 
-        /// In production, this would be replaced with real data extracted from the
-        /// MaleCNS neuPrint database.
+        /// Deterministic standalone network used when the optional dataset is unavailable.
         /// </summary>
         public static ConnectomeGraph GenerateSyntheticSubcircuit(int neuronCount = NeuralConstants.DEFAULT_NEURON_COUNT)
         {

@@ -33,8 +33,10 @@ jobs:
         with:
           name: FruitFlyPawn
           path: |
-            1.7\Assemblies
+            1.7\Assemblies\*.dll
+            1.7\Assemblies\Apache.Arrow.LICENSE.txt
             1.7\Defs
             About\About.xml
             About\Preview.png
+            README.md
             Textures\**\*.png

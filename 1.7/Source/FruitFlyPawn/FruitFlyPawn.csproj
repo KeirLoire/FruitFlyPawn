@@ -2,15 +2,22 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028" />
     <PackageReference Include="Lib.Harmony" Version="2.4.3" />
+    <PackageReference Include="Apache.Arrow.Compression" Version="23.0.0" GeneratePathProperty="true" />
   </ItemGroup>
 
   <Target Name="PostBuild" AfterTargets="PostBuildEvent">
-    <Copy SourceFiles="$(OutDir)\$(AssemblyName).dll" DestinationFolder="$(ProjectDir)\..\..\Assemblies\" />
+    <!-- RimWorld 1.7 already ships the LZ4, xxHash and Zstd libraries. -->
+    <ItemGroup>
+      <ModAssembly Include="$(OutDir)$(AssemblyName).dll;$(OutDir)Apache.Arrow*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ModAssembly)" DestinationFolder="$(ProjectDir)\..\..\Assemblies\" />
+    <Copy SourceFiles="$(PkgApache_Arrow_Compression)\LICENSE.txt" DestinationFiles="$(ProjectDir)\..\..\Assemblies\Apache.Arrow.LICENSE.txt" />
   </Target>
 
 </Project>

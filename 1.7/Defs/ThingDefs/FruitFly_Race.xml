@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Defs>
     <!--
-        FruitFly Pawn: A wild humanlike pawn whose behavior is entirely
-        driven by a spiking neural network based on the Drosophila connectome.
+        FruitFly Pawn uses either a synthetic network or optional MaleCNS wiring.
         
         Uses Humanlike intelligence so it gets proper human rendering
         (body type, head, skin color, etc.) and the full human body.
@@ -13,7 +12,7 @@
     <ThingDef ParentName="BasePawn">
         <defName>FruitFly_Connectome</defName>
         <label>fruit fly pawn</label>
-        <description>A wild humanoid whose mind has been replaced by a fruit fly neural connectome with hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster.\n\nUnlike other pawns, this creature doesn't follow scripted AI patterns. Its brain is a Leaky Integrate-and-Fire spiking neural network which processes threats, food, temperature, and other stimuli in real-time, producing unpredictable but lifelike insect behavior in a human body.\n\nWatch it flee from harm via its Giant Fiber escape circuit, forage using olfactory neurons, and rest when neural activity drops.\n\nCan be arrested and recruited into your colony, though its behavior will always be driven by the connectome.</description>
+        <description>A wild humanoid whose spiking neural network responds to food, nearby threats, movement, and other sensations. It can forage, flee, or settle down to rest.\n\nIts network uses synthetic wiring unless the optional MaleCNS dataset is installed. Recruiting this pawn leaves its unusual decision-making intact.</description>
         <statBases>
             <MoveSpeed>5.5</MoveSpeed>
             <MarketValue>500</MarketValue>
@@ -83,6 +82,7 @@
         </tools>
         <comps>
             <li Class="FruitFlyPawn.CompProperties_FlyBrain">
+                <!-- Standalone size only. MaleCNS uses all traced bodies. -->
                 <neuronCount>668</neuronCount>
                 <ticksPerDecision>10</ticksPerDecision>
                 <lifStepsPerTick>5</lifStepsPerTick>

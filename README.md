@@ -8,13 +8,44 @@
 
 ## About
 
-A wild humanoid pawn whose behavior is driven by a real neural connectome, hundreds of spiking neurons extracted from Google's MaleCNS dataset of Drosophila melanogaster.
+A wild humanoid pawn uses a spiking neural network to decide when to move, forage, flee, or rest. It keeps that network after recruitment.
 
-Can be tamed and recruited into your colony, though its behavior will always be driven by the connectome.
+Spawn `FruitFly_ConnectomeKind` with **Development mode → Debug actions → Spawn pawn**. Select the pawn and check **Neural state** for its current action and network.
 
-Can only be spawned in Development mode via "Spawn Pawn..." under debug actions menu. Look for "FruitFly_ConnectomeKind"
+## Choose a network
 
-This is purely for experimental purposes.
+**Synthetic** works out of the box with Harmony. Each pawn gets a deterministic 668-neuron network. No dataset, Python installation, or network access is required.
 
-## Prerequisites
-Requires MSBuild with .NET 10 SDK to compile the assemblies.
+**MaleCNS v1.0** uses the connections between traced bodies in the [Male CNS Connectome Project](https://male-cns.janelia.org/). Download these three original Feather files from [Janelia](https://male-cns.janelia.org/download/) and place them directly in `steamapps/common/RimWorld/Mods/FruitFlyPawn/1.7/Assemblies/`, beside `FruitFlyPawn.dll`. Keep their filenames unchanged.
+
+- [`body-annotations-male-cns-v1.0-minconf-0.5.feather`](https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/body-annotations-male-cns-v1.0-minconf-0.5.feather)
+- [`body-neurotransmitters-male-cns-v1.0.feather`](https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/body-neurotransmitters-male-cns-v1.0.feather)
+- [`connectome-weights-male-cns-v1.0-minconf-0.5.feather`](https://storage.googleapis.com/flyem-male-cns/v1.0/connectome-data/flat-connectome/connectome-weights-male-cns-v1.0-minconf-0.5.feather)
+
+Restart RimWorld. The pawn's inspection panel should show **MaleCNS v1.0**. To switch back to synthetic mode, move all three Feather files out of that folder and restart. An incomplete or damaged set triggers a warning in the log and the synthetic fallback. The mod checks the files against the v1.0 SHA-256 checksums even when a cache exists.
+
+The three downloads total about 1.11 GB. The first load builds a shared graph and saves a disposable `FruitFlyPawn-MaleCNS-v1.0.csr` file in the system temporary directory. Expect roughly 200 MiB of shared graph memory, additional memory during import and separate simulation state for each pawn. Large numbers of these pawns can slow the game.
+
+## What drives the pawn
+
+The loader selects the 165,122 bodies whose annotation status is `Traced`. It keeps all 25,563,197 directed connections between them, including single-synapse connections. Their original `weight` values total 124,025,046 synapses. It skips connections to untraced segments. The source files stay unchanged.
+
+These counts describe anatomy. The simulation estimates electrical effects. Each spike delivers its connection counts on the next simulation step. The model treats GABA, histamine and glutamate predictions as inhibitory and other or unknown transmitters as excitatory. It scales each target's input by `70 / max(100, total incoming synapses)`. This gain and the game actions are modeling choices.
+
+| RimWorld stimulus | Stimulated cells |
+| --- | --- |
+| Approaching threat | LC4 and LPLC2 |
+| Nearby motion | T4a–d and T5a–d |
+| Food | ORN_DM1, ORN_DM2 and ORN_VA2 |
+| Fire | ORN_DA2 and ORN_DL5 |
+| Temperature | Thermosensory class |
+| Weather | Wind/gravity and grooming subclasses |
+| Damage | Tactile mechanosensory class |
+
+The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for rest. These are gameplay proxies. RimWorld still handles the jobs, targets and paths. This experiment does not reproduce a living fly's behavior.
+
+## Credits and building
+
+[MaleCNS v1.0](https://male-cns.janelia.org/release/) is a collaboration between FlyEM at HHMI Janelia, the University of Cambridge, the MRC Laboratory of Molecular Biology and Google Research. The [dataset](https://male-cns.janelia.org/download/) is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The optional files and generated cache are excluded from the release.
+
+Build `1.7/Source/FruitFlyPawn.sln` with the .NET 10 SDK. Keep the three Apache Arrow DLLs and their license with the mod DLL. RimWorld 1.7 supplies the compression libraries.

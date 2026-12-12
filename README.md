@@ -8,7 +8,7 @@
 
 ## About
 
-A wild humanoid pawn uses a spiking neural network to decide when to move, forage, flee, or groom. It keeps that network after recruitment.
+A wild humanoid pawn uses a spiking neural network to decide when to move, forage, flee, groom, or sleep. It keeps that network after recruitment.
 
 Spawn `FruitFly_ConnectomeKind` with **Development mode → Debug actions → Spawn pawn**. Select the pawn and check **Neural state** for its current action and network.
 
@@ -28,7 +28,7 @@ The three downloads total about 1.11 GB. The first load builds a shared graph an
 
 ## What drives the pawn
 
-Both networks read the pawn's needs. Hunger strengthens the scent of nearby food. Low Rest makes the pawn less sensitive to movement. Low Mood makes danger more noticeable and food less appealing. RimWorld handles sleep using the pawn's Rest need and schedule. Grooming is a short pause while awake.
+Both networks read the pawn's needs. Hunger strengthens the scent of nearby food. Low Rest makes the pawn less sensitive to movement. Low Mood makes danger more noticeable and food less appealing. Grooming is a short pause while awake.
 
 Ongoing pain stimulates the pain channel and heightens sensitivity to danger. A fresh injury briefly adds a danger signal. If the network selects flight, the pawn can interrupt its current job and sprint away from the source. Some injuries produce no escape response.
 
@@ -37,6 +37,12 @@ Ongoing pain stimulates the pain channel and heightens sensitivity to danger. A 
 The pawn reads the light on its tile, including daylight, roofs and lamps. Movement and visible threats register more strongly in good light. If the pawn and the subject are both in complete darkness, their visual signal drops to 25% of its daylight strength. Walls block these visual signals. Darkness leaves pain and the alarm from a fresh injury unchanged.
 
 For phototaxis, the pawn looks for a visible spot within five cells that is at least 10 percentage points brighter. It favors the brightest spot and breaks ties by distance. The pawn walks toward it only if `SeekLight` wins in **Neural state** and the destination is still brighter and reachable when the job starts. Uniform light gives the pawn no direction to follow.
+
+### Sleep
+
+As Rest falls, darkness makes the pawn more likely to choose `Sleep`. A tired pawn can still sleep in daylight. Both wild pawns and recruits need a winning sleep signal to start voluntary sleep. On an **Anything** schedule, a pawn in a dark room can decide to sleep before Rest falls to 30%. **Work** blocks voluntary sleep, and a **Sleep** period permits it without forcing it.
+
+RimWorld finds a bed or a spot on the ground and handles recovery and waking. A lamp switching on does not automatically wake the pawn. RimWorld can still make an exhausted pawn collapse.
 
 ### After recruitment
 
@@ -58,6 +64,7 @@ These counts describe anatomy. The simulation estimates electrical effects. Each
 | Nearby motion | T4a–d and T5a–d |
 | Light at the pawn's position | R1-R6 |
 | Contrast with a brighter spot | LC10a |
+| Fatigue adjusted for ambient light | ExR1 and TuBu06 |
 | Food | ORN_DM1, ORN_DM2 and ORN_VA2 |
 | Fire | ORN_DA2 and ORN_DL5 |
 | Temperature | Thermosensory class |
@@ -66,7 +73,7 @@ These counts describe anatomy. The simulation estimates electrical effects. Each
 | Thirst | HRN_VP4 |
 | Bladder pressure | Abdominal mechanosensory proprioceptive cells |
 
-The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming. Phototaxis uses activity in AOTU014. The optional Dubs actions use VP4_vPN for drinking and IN09A032 for toilet use. These are gameplay proxies. This experiment does not reproduce a living fly's behavior.
+The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming. Phototaxis uses activity in AOTU014. The sleep decision uses ER5. The optional Dubs actions use VP4_vPN for drinking and IN09A032 for toilet use. These are gameplay proxies. This experiment does not reproduce a living fly's behavior.
 
 ## Credits and building
 

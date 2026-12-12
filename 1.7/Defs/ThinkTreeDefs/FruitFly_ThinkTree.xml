@@ -8,10 +8,15 @@
                 <!-- Neural escape always gets the first chance to issue a job. -->
                 <li Class="FruitFlyPawn.ThinkNode_FlyEmergency" />
 
-                <!-- The native job givers retain their own eligibility and priority checks. -->
+                <!-- Only the winning neural action can ask for a needs job. -->
                 <li Class="ThinkNode_PrioritySorter">
                     <subNodes>
-                        <li Class="RimWorld.JobGiver_GetRest" />
+                        <li Class="FruitFlyPawn.ThinkNode_FlyNeed">
+                            <action>Sleep</action>
+                            <subNodes>
+                                <li Class="RimWorld.JobGiver_GetRest" />
+                            </subNodes>
+                        </li>
                         <li Class="FruitFlyPawn.ThinkNode_FlyNeed" MayRequireAnyOf="Dubwise.DubsBadHygiene,Dubwise.DubsBadHygiene.Lite">
                             <action>Drink</action>
                             <subNodes>

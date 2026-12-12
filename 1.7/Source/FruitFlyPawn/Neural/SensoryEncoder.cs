@@ -35,6 +35,7 @@ namespace FruitFlyPawn.Neural
 
         internal float ThirstDrive { get; private set; }
         internal float BladderDrive { get; private set; }
+        internal float SleepPressure { get; private set; }
 
         public float AmbientLight { get; private set; }
         public IntVec3 LightTarget { get; private set; } = IntVec3.Invalid;
@@ -77,15 +78,17 @@ namespace FruitFlyPawn.Neural
             EscapeSource = null;
             EscapeHeading = null;
             dangerSignal = 0f;
-            ThirstDrive = BladderDrive = 0f;
+            ThirstDrive = BladderDrive = SleepPressure = 0f;
             AmbientLight = LightBearing = 0f;
             LightTarget = IntVec3.Invalid;
 
             if (pawn.Dead || pawn.Map == null)
                 return;
 
-            ReadBodyState(pawn);
             EncodeLight(pawn, simulator, graph);
+            ReadBodyState(pawn);
+            if (SleepPressure > 0f)
+                InjectToChannel(simulator, graph, SensoryChannel.SleepPressure, MAX_SENSORY_CURRENT * SleepPressure);
             if (ThirstDrive > 0f)
                 InjectToChannel(simulator, graph, SensoryChannel.Thirst, MAX_SENSORY_CURRENT * ThirstDrive);
             if (BladderDrive > 0f)
@@ -116,6 +119,14 @@ namespace FruitFlyPawn.Neural
             foodGain = 0.85f + 0.3f * mood;
             motionGain = 0.5f + 0.5f * rest;
             temperatureGain = weatherGain = 1f;
+
+            // Darkness amplifies fatigue. Even in daylight a very tired pawn
+            // can build enough pressure to activate the sleep readout.
+            if (rest < 1f && SleepNeed.CanStart(pawn))
+            {
+                float fatigue = 1f - rest;
+                SleepPressure = Math.Clamp(fatigue * fatigue * (2f - 1.25f * AmbientLight), 0f, 1f);
+            }
 
             var needs = pawn.needs;
             if (needs == null || !pawn.IsFreeColonist)

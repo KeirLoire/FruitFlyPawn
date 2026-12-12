@@ -171,6 +171,7 @@ namespace FruitFlyPawn.Neural
             LinkResponse(SensoryChannel.Thirst, MotorChannel.Drink);
             LinkResponse(SensoryChannel.Bladder, MotorChannel.UseToilet);
             LinkResponse(SensoryChannel.LightContrast, MotorChannel.SeekLight);
+            LinkResponse(SensoryChannel.SleepPressure, MotorChannel.Sleep);
 
             // Convert adjacency lists to CSR
             int totalSynapses = 0;

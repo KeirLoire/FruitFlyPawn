@@ -11,15 +11,23 @@ namespace FruitFlyPawn
 
         protected override bool Satisfied(Pawn pawn)
         {
-            return pawn.IsFreeColonist
-                && pawn.TryGetComp<CompFlyBrain>()?.Decoder?.CurrentAction == action
-                && HygieneNeeds.Drive(pawn.needs, action) > 0f;
+            if (pawn.TryGetComp<CompFlyBrain>()?.Decoder?.CurrentAction != action)
+                return false;
+
+            if (action == FlyAction.Sleep)
+                return SleepNeed.CanStart(pawn);
+
+            return pawn.IsFreeColonist && HygieneNeeds.Drive(pawn.needs, action) > 0f;
         }
 
         public override float GetPriority(Pawn pawn)
         {
-            // Keep the provider's own checks for an active need and a usable job.
-            return Satisfied(pawn) ? subNodes[0].GetPriority(pawn) : 0f;
+            if (!Satisfied(pawn))
+                return 0f;
+
+            // Sleep eligibility was checked above. Reapplying the default
+            // free-time threshold here would veto a neural decision at dusk.
+            return action == FlyAction.Sleep ? 8f : subNodes[0].GetPriority(pawn);
         }
 
         public override ThinkNode DeepCopy(bool resolve = true)

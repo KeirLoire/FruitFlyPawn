@@ -35,7 +35,8 @@ namespace FruitFlyPawn.Neural
         Thirst = 7,             // Optional Dubs Bad Hygiene inputs
         Bladder = 8,
         AmbientLight = 9,       // Brightness at the pawn
-        LightContrast = 10      // Positive brightness difference nearby
+        LightContrast = 10,     // Positive brightness difference nearby
+        SleepPressure = 11      // Fatigue, amplified by darkness
     }
 
     /// <summary>
@@ -52,7 +53,8 @@ namespace FruitFlyPawn.Neural
         Groom = 6,
         Drink = 7,
         UseToilet = 8,
-        SeekLight = 9
+        SeekLight = 9,
+        Sleep = 10
     }
 
     public static class NeuralConstants

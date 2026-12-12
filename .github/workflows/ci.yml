@@ -38,5 +38,4 @@ jobs:
             1.7\Defs
             About\About.xml
             About\Preview.png
-            README.md
             Textures\**\*.png

@@ -9,6 +9,7 @@ namespace FruitFlyPawn
         public static ThingDef FruitFly_Connectome;
         public static PawnKindDef FruitFly_ConnectomeKind;
         public static JobDef FlyMove;
+        public static JobDef FlySettle;
         public static JobDef FlyFlee;
         public static JobDef FlyForage;
         public static JobDef FlyAttack;

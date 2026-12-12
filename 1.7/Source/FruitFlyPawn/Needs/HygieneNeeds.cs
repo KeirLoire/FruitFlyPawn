@@ -2,7 +2,10 @@ using System;
 using System.Runtime.CompilerServices;
 using DubsBadHygiene;
 using FruitFlyPawn.Neural;
+using HarmonyLib;
 using RimWorld;
+using Verse;
+using Verse.AI;
 
 namespace FruitFlyPawn
 {
@@ -13,11 +16,27 @@ namespace FruitFlyPawn
             if (!FruitFlyPawnMod.BadHygieneActive || needs == null)
                 return 0f;
 
-            // Both bars fall as urgency rises. Start near the normal Dubs
-            // job threshold and reach full stimulation at zero.
             Need need = GetEnabledNeed(needs, action);
-            float level = Math.Clamp(need?.CurLevelPercentage ?? 1f, 0f, 1f);
-            return level <= 0.3f ? 1f - 2f * level : 0f;
+            return 1f - Math.Clamp(need?.CurLevelPercentage ?? 1f, 0f, 1f);
+        }
+
+        // Both Dubs job givers call GetPriority inside TryGiveJob. Only the
+        // instances in our own tree should defer that decision to the brain.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void PatchJobPriorities(Harmony harmony)
+        {
+            var prefix = new HarmonyMethod(typeof(HygieneNeeds), nameof(UseNeuralPriority));
+            harmony.Patch(AccessTools.Method(typeof(JobGiver_DrinkWater), nameof(ThinkNode.GetPriority)), prefix);
+            harmony.Patch(AccessTools.Method(typeof(JobGiver_UseToilet), nameof(ThinkNode.GetPriority)), prefix);
+        }
+
+        private static bool UseNeuralPriority(ThinkNode __instance, Pawn __0, ref float __result)
+        {
+            if (__instance.parent is not ThinkNode_FlyNeed gate)
+                return true;
+
+            __result = gate.GetPriority(__0);
+            return false;
         }
 
         // Only compile this method when Dubs is active. Its types must stay

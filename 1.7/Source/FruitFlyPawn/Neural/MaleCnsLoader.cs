@@ -109,6 +109,12 @@ namespace FruitFlyPawn.Neural
                 "HRN_VP4" => SensoryChannel.Thirst,
                 "TRN_VP2" => SensoryChannel.Heat,
                 "TRN_VP3a" or "TRN_VP3b" => SensoryChannel.Cold,
+                "ISN" => SensoryChannel.Hunger,
+                // Gameplay proxies for the four RimWorld location needs.
+                "SNpp39" => SensoryChannel.Comfort,
+                "LC9" => SensoryChannel.Beauty,
+                "LC15" => SensoryChannel.Indoors,
+                "LC10d" => SensoryChannel.Outdoors,
                 _ when category == "mechanosensory_proprioceptive" && subclass == "abdomen" => SensoryChannel.Bladder,
                 _ when category == "thermosensory" => SensoryChannel.Thermosensory,
                 _ when subclass is "wind_gravity" or "grooming" => SensoryChannel.Mechanosensory,
@@ -136,6 +142,10 @@ namespace FruitFlyPawn.Neural
                 "ER5" => MotorChannel.Sleep,
                 "VP2_l2PN" => MotorChannel.SeekCooler,
                 "VP3+_l2PN" => MotorChannel.SeekWarmer,
+                "IN14A086" => MotorChannel.SeekComfort,
+                "PVLP004" => MotorChannel.SeekBeauty,
+                "PVLP121" => MotorChannel.SeekIndoors,
+                "AOTU007" => MotorChannel.SeekOutdoors,
                 _ => null
             };
             if (!output.HasValue)

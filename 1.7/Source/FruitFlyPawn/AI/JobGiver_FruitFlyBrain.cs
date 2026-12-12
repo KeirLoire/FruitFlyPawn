@@ -24,6 +24,10 @@ namespace FruitFlyPawn
 
             FlyAction action = brain.Decoder.CurrentAction;
 
+            foreach (var place in brain.Encoder.Places)
+                if (action == place.Action)
+                    return place.TryMakeJob(pawn);
+
             switch (action)
             {
                 case FlyAction.Forage:
@@ -96,6 +100,9 @@ namespace FruitFlyPawn
 
         private Job TryMakeForageJob(Pawn pawn, CompFlyBrain brain)
         {
+            if (pawn.needs?.food == null || pawn.needs.food.NutritionWanted <= 0f)
+                return null;
+
             Thing food = brain.Decoder.FoodTarget;
             if (food != null && !food.Destroyed && pawn.CanReach(food, PathEndMode.Touch, Danger.Some))
             {

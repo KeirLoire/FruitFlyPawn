@@ -38,7 +38,12 @@ namespace FruitFlyPawn.Neural
         LightContrast = 10,     // Positive brightness difference nearby
         SleepPressure = 11,     // Fatigue, amplified by darkness
         Heat = 12,              // Above the pawn's comfort range
-        Cold = 13               // Below the pawn's comfort range
+        Cold = 13,              // Below the pawn's comfort range
+        Hunger = 14,
+        Comfort = 15,
+        Beauty = 16,
+        Indoors = 17,
+        Outdoors = 18
     }
 
     /// <summary>
@@ -58,7 +63,11 @@ namespace FruitFlyPawn.Neural
         SeekLight = 9,
         Sleep = 10,
         SeekCooler = 11,
-        SeekWarmer = 12
+        SeekWarmer = 12,
+        SeekComfort = 13,
+        SeekBeauty = 14,
+        SeekIndoors = 15,
+        SeekOutdoors = 16
     }
 
     public static class NeuralConstants

@@ -21,7 +21,11 @@ namespace FruitFlyPawn.Neural
         SeekLight = 9,
         Sleep = 10,
         SeekCooler = 11,
-        SeekWarmer = 12
+        SeekWarmer = 12,
+        SeekComfort = 13,
+        SeekBeauty = 14,
+        SeekIndoors = 15,
+        SeekOutdoors = 16
     }
 
     /// <summary>
@@ -99,6 +103,8 @@ namespace FruitFlyPawn.Neural
 
             // Suppress residual spikes once a need is satisfied or removed.
             // An active need permits competition, never an automatic job.
+            if (encoder.Hunger <= 0f || encoder.NearestFood == null)
+                ChannelActivations[MotorChannel.Forage] = 0f;
             if (encoder.ThirstDrive <= 0f)
                 ChannelActivations[MotorChannel.Drink] = 0f;
             if (encoder.BladderDrive <= 0f)
@@ -111,6 +117,9 @@ namespace FruitFlyPawn.Neural
                 ChannelActivations[MotorChannel.SeekWarmer] = 0f;
             if (encoder.SleepPressure <= 0f)
                 ChannelActivations[MotorChannel.Sleep] = 0f;
+            foreach (var place in encoder.Places)
+                if (!place.Target.IsValid)
+                    ChannelActivations[place.Motor] = 0f;
 
             // After reaching relief, don't reinterpret a lingering thermal
             // response as directionless flight. A new alarm takes over at once.
@@ -188,7 +197,7 @@ namespace FruitFlyPawn.Neural
                 bestHeading = HeadingAngle + turnBias;
             }
 
-            // Grooming is a short idle action. RimWorld handles sleep separately.
+            // Grooming is a short idle action.
             float groomActivation = ChannelActivations[MotorChannel.Groom];
             if (groomActivation > bestActivation)
             {
@@ -233,6 +242,8 @@ namespace FruitFlyPawn.Neural
             ConsiderTarget(MotorChannel.SeekCooler, FlyAction.SeekCooler, encoder.ThermalBearing);
             ConsiderTarget(MotorChannel.SeekWarmer, FlyAction.SeekWarmer, encoder.ThermalBearing);
             ConsiderTarget(MotorChannel.SeekLight, FlyAction.SeekLight, encoder.LightBearing);
+            foreach (var place in encoder.Places)
+                ConsiderTarget(place.Motor, place.Action, place.Bearing);
 
             // If nothing above threshold, default to grooming or wandering
             if (bestAction == FlyAction.None)

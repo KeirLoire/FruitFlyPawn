@@ -26,11 +26,17 @@ namespace FruitFlyPawn.Neural
         private float dangerSignal;
         private float dangerGain;
         private float motionGain;
-        private float foodGain;
-        private float temperatureGain;
-        private float weatherGain;
         private float pain;
 
+        internal readonly PlaceNeed[] Places =
+        {
+            new(SensoryChannel.Comfort, MotorChannel.SeekComfort, FlyAction.SeekComfort),
+            new(SensoryChannel.Beauty, MotorChannel.SeekBeauty, FlyAction.SeekBeauty),
+            new(SensoryChannel.Indoors, MotorChannel.SeekIndoors, FlyAction.SeekIndoors),
+            new(SensoryChannel.Outdoors, MotorChannel.SeekOutdoors, FlyAction.SeekOutdoors)
+        };
+
+        internal float Hunger { get; private set; }
         internal float ThirstDrive { get; private set; }
         internal float BladderDrive { get; private set; }
         internal float SleepPressure { get; private set; }
@@ -82,7 +88,7 @@ namespace FruitFlyPawn.Neural
             EscapeSource = null;
             EscapeHeading = null;
             dangerSignal = 0f;
-            ThirstDrive = BladderDrive = SleepPressure = 0f;
+            Hunger = ThirstDrive = BladderDrive = SleepPressure = 0f;
             AmbientLight = LightBearing = 0f;
             LightTarget = IntVec3.Invalid;
             Temperature = default;
@@ -91,10 +97,22 @@ namespace FruitFlyPawn.Neural
             ThermalEscape = false;
 
             if (pawn.Dead || pawn.Map == null)
+            {
+                foreach (var place in Places)
+                    place.Clear();
                 return;
+            }
 
             EncodeLight(pawn, simulator, graph);
             ReadBodyState(pawn);
+            if (Hunger > 0f)
+                InjectToChannel(simulator, graph, SensoryChannel.Hunger, MAX_SENSORY_CURRENT * Hunger);
+            foreach (var place in Places)
+            {
+                float drive = place.Sample(pawn);
+                if (drive > 0f)
+                    InjectToChannel(simulator, graph, place.Input, MAX_SENSORY_CURRENT * drive);
+            }
             if (SleepPressure > 0f)
                 InjectToChannel(simulator, graph, SensoryChannel.SleepPressure, MAX_SENSORY_CURRENT * SleepPressure);
             if (ThirstDrive > 0f)
@@ -117,35 +135,23 @@ namespace FruitFlyPawn.Neural
 
         private void ReadBodyState(Pawn pawn)
         {
-            float mood = Math.Clamp(pawn.needs?.mood?.CurLevelPercentage ?? 0.5f, 0f, 1f);
-            float rest = Math.Clamp(pawn.needs?.rest?.CurLevelPercentage ?? 1f, 0f, 1f);
+            var needs = pawn.needs;
+            Hunger = 1f - Math.Clamp(needs?.food?.CurLevelPercentage ?? 1f, 0f, 1f);
+            float rest = Math.Clamp(needs?.rest?.CurLevelPercentage ?? 1f, 0f, 1f);
             pain = Math.Clamp(pawn.health?.hediffSet?.PainTotal ?? 0f, 0f, 1f);
 
             // These gains translate RimWorld needs into sensory sensitivity.
             // They don't change the shared wiring or add fictitious stimuli.
-            dangerGain = 1.25f - 0.5f * mood + 0.25f * pain;
-            foodGain = 0.85f + 0.3f * mood;
+            dangerGain = 1f + 0.25f * pain;
             motionGain = 0.5f + 0.5f * rest;
-            temperatureGain = weatherGain = 1f;
 
             // Darkness amplifies fatigue. Even in daylight a very tired pawn
             // can build enough pressure to activate the sleep readout.
-            if (rest < 1f && SleepNeed.CanStart(pawn))
-            {
-                float fatigue = 1f - rest;
-                SleepPressure = Math.Clamp(fatigue * fatigue * (2f - 1.25f * AmbientLight), 0f, 1f);
-            }
+            float fatigue = 1f - rest;
+            SleepPressure = Math.Clamp(fatigue * fatigue * (2f - 1.25f * AmbientLight), 0f, 1f);
 
-            var needs = pawn.needs;
             if (needs == null || !pawn.IsFreeColonist)
                 return;
-
-            // A missing or satisfied need leaves the corresponding sense alone.
-            static float Deficit(Need need) => 1f - Math.Clamp(need?.CurLevelPercentage ?? 1f, 0f, 1f);
-            motionGain *= 1f + 0.25f * Deficit(needs.joy) + 0.15f * Deficit(needs.beauty)
-                + 0.2f * Deficit(needs.outdoors);
-            temperatureGain += 0.5f * Deficit(needs.comfort);
-            weatherGain += 0.5f * Deficit(needs.indoors);
 
             ThirstDrive = HygieneNeeds.Drive(needs, FlyAction.Drink);
             BladderDrive = HygieneNeeds.Drive(needs, FlyAction.UseToilet);
@@ -343,14 +349,8 @@ namespace FruitFlyPawn.Neural
                 activation = Math.Max(0f, Math.Min(1f, activation));
 
                 // Hunger amplifies food scent sensitivity
-                Need_Food foodNeed = pawn.needs?.food;
-                float hungerMultiplier = 1.0f;
-                if (foodNeed != null)
-                {
-                    hungerMultiplier = 1.0f + (1.0f - foodNeed.CurLevelPercentage) * 2.0f;
-                }
-
-                float current = activation * MAX_SENSORY_CURRENT * 0.7f * hungerMultiplier * foodGain;
+                float hungerMultiplier = 1f + 2f * Hunger;
+                float current = activation * MAX_SENSORY_CURRENT * 0.7f * hungerMultiplier;
 
                 FoodBearing = (float)Math.Atan2(
                     bestFood.Position.z - pawn.Position.z,
@@ -392,11 +392,10 @@ namespace FruitFlyPawn.Neural
             if (Temperature.Pressure <= 0f)
                 return;
 
-            float current = MAX_SENSORY_CURRENT * temperatureGain;
             InjectToChannel(simulator, graph, SensoryChannel.Thermosensory,
-                current * 0.4f * Temperature.Pressure);
+                MAX_SENSORY_CURRENT * 0.4f * Temperature.Pressure);
             InjectToChannel(simulator, graph, Temperature.TooHot ? SensoryChannel.Heat : SensoryChannel.Cold,
-                current * MathF.Sqrt(Temperature.Pressure));
+                MAX_SENSORY_CURRENT * MathF.Sqrt(Temperature.Pressure));
 
             ThermalTarget = Temperature.FindTarget(pawn);
             if (!ThermalTarget.IsValid)
@@ -442,7 +441,7 @@ namespace FruitFlyPawn.Neural
             if (weatherSignal > 0.01f)
             {
                 InjectToChannel(simulator, graph, SensoryChannel.Mechanosensory,
-                    weatherSignal * MAX_SENSORY_CURRENT * 0.3f * weatherGain);
+                    weatherSignal * MAX_SENSORY_CURRENT * 0.3f);
             }
         }
 

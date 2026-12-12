@@ -10,6 +10,14 @@
     </JobDef>
 
     <JobDef>
+        <defName>FlySettle</defName>
+        <driverClass>FruitFlyPawn.JobDriver_FlySettle</driverClass>
+        <reportString>settling in (connectome-driven).</reportString>
+        <casualInterruptible>true</casualInterruptible>
+        <allowOpportunisticPrefix>false</allowOpportunisticPrefix>
+    </JobDef>
+
+    <JobDef>
         <defName>FlyFlee</defName>
         <driverClass>FruitFlyPawn.JobDriver_FlyFlee</driverClass>
         <reportString>fleeing (Giant Fiber escape response).</reportString>

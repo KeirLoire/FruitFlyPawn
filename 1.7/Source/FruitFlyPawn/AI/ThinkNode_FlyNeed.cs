@@ -1,4 +1,5 @@
 using FruitFlyPawn.Neural;
+using RimWorld;
 using Verse;
 using Verse.AI;
 
@@ -17,18 +18,11 @@ namespace FruitFlyPawn
             if (action == FlyAction.Sleep)
                 return SleepNeed.CanStart(pawn);
 
-            return pawn.IsFreeColonist && HygieneNeeds.Drive(pawn.needs, action) > 0f;
+            return pawn.IsFreeColonist && HygieneNeeds.Drive(pawn.needs, action) > 0f
+                && !FoodUtility.ShouldBeFedBySomeone(pawn);
         }
 
-        public override float GetPriority(Pawn pawn)
-        {
-            if (!Satisfied(pawn))
-                return 0f;
-
-            // Sleep eligibility was checked above. Reapplying the default
-            // free-time threshold here would veto a neural decision at dusk.
-            return action == FlyAction.Sleep ? 8f : subNodes[0].GetPriority(pawn);
-        }
+        public override float GetPriority(Pawn pawn) => Satisfied(pawn) ? 1f : 0f;
 
         public override ThinkNode DeepCopy(bool resolve = true)
         {

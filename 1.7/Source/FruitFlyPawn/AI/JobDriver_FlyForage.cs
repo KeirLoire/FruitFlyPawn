@@ -50,15 +50,12 @@ namespace FruitFlyPawn
             ingest.defaultCompleteMode = ToilCompleteMode.Instant;
             ingest.initAction = delegate
             {
-                if (Food != null && !Food.Destroyed)
-                {
-                    // Actually ingest the food
-                    float nutrition = Food.Ingested(pawn, pawn.needs?.food?.NutritionWanted ?? 0.5f);
-                    if (pawn.needs?.food != null)
-                    {
-                        pawn.needs.food.CurLevel += nutrition;
-                    }
-                }
+                var need = pawn.needs?.food;
+                if (Food == null || Food.Destroyed || need == null || need.NutritionWanted <= 0f)
+                    return;
+
+                float nutrition = Food.Ingested(pawn, need.NutritionWanted);
+                need.CurLevel += nutrition;
             };
             yield return ingest;
         }

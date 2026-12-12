@@ -161,7 +161,7 @@ namespace FruitFlyPawn.Neural
                 }
             }
 
-            // Single-cell pathways for the standalone network only.
+            // Direct sensory pathways for the standalone network only.
             void LinkResponse(SensoryChannel input, MotorChannel output)
             {
                 foreach (int sensory in graph.SensoryNeurons[input])
@@ -174,6 +174,11 @@ namespace FruitFlyPawn.Neural
             LinkResponse(SensoryChannel.SleepPressure, MotorChannel.Sleep);
             LinkResponse(SensoryChannel.Heat, MotorChannel.SeekCooler);
             LinkResponse(SensoryChannel.Cold, MotorChannel.SeekWarmer);
+            LinkResponse(SensoryChannel.Hunger, MotorChannel.Forage);
+            LinkResponse(SensoryChannel.Comfort, MotorChannel.SeekComfort);
+            LinkResponse(SensoryChannel.Beauty, MotorChannel.SeekBeauty);
+            LinkResponse(SensoryChannel.Indoors, MotorChannel.SeekIndoors);
+            LinkResponse(SensoryChannel.Outdoors, MotorChannel.SeekOutdoors);
 
             // Convert adjacency lists to CSR
             int totalSynapses = 0;

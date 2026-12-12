@@ -28,7 +28,9 @@ The three downloads total about 1.11 GB. The first load builds a shared graph an
 
 ## What drives the pawn
 
-Both networks read the pawn's needs. Hunger strengthens the scent of nearby food. Low Rest makes the pawn less sensitive to movement. Low Mood makes danger more noticeable and food less appealing. Grooming is a short pause while awake.
+Both networks let needs compete with other sensations. Hunger sends its own signal even when there is no food nearby. It also strengthens the scent of food. To eat, the pawn needs room for nutrition, a reachable food source and a winning `Forage` action. Low Rest makes the pawn less sensitive to movement. Grooming is a short pause while awake.
+
+FruitFlyPawn has no Recreation need. RimWorld keeps the Mood tracker for humanlike thoughts, ideology and colony history. The neural network ignores Mood. A low bar alone never orders a voluntary job, so the pawn can neglect a need.
 
 Ongoing pain stimulates the pain channel and heightens sensitivity to danger. A fresh injury briefly adds a danger signal. If the network selects flight, the pawn can interrupt its current job and sprint away from the source. Some injuries produce no escape response.
 
@@ -48,15 +50,24 @@ Outside the safe range, an available route to relief also stimulates the escape 
 
 ### Sleep
 
-As Rest falls, darkness makes the pawn more likely to choose `Sleep`. A tired pawn can still sleep in daylight. Both wild pawns and recruits need a winning sleep signal to start voluntary sleep. On an **Anything** schedule, a pawn in a dark room can decide to sleep before Rest falls to 30%. **Work** blocks voluntary sleep, and a **Sleep** period permits it without forcing it.
+As Rest falls, darkness makes the pawn more likely to choose `Sleep`. A tired pawn can still sleep in daylight. Both wild pawns and recruits need a winning sleep signal to start voluntary sleep. The timetable neither triggers nor blocks that decision. RimWorld still checks whether the pawn can fall asleep, including recent disturbances.
 
 RimWorld finds a bed or a spot on the ground and handles recovery and waking. A lamp switching on does not automatically wake the pawn. RimWorld can still make an exhausted pawn collapse.
 
 ### After recruitment
 
-Low Recreation, Beauty or Outdoors makes nearby movement more noticeable. Low Comfort strengthens the response to uncomfortable temperatures. Pawns with an Indoors need become more sensitive to weather when that need is low. These inputs change how the pawn senses its surroundings. They do not assign recreation jobs or choose destinations.
+Recruits can choose a place to spend time when they have one of these needs. The pawn checks nearby spots within 12 cells and reserves the destination if the action wins. It stays for up to 600 ticks while RimWorld updates the need from the actual surroundings.
 
-If you use **Dubs Bad Hygiene** or **Dubs Bad Hygiene Lite**, the pawn also senses Bladder and Thirst when Dubs enables them for that pawn. Each bar starts sending a signal at 30% and sends a stronger signal as it falls. You can see `Drink` or `UseToilet` in **Neural state** when that action wins.
+| Neural action | What the pawn looks for |
+| --- | --- |
+| `SeekComfort` | An available seat that can improve Comfort |
+| `SeekBeauty` | A spot where the surrounding beauty can raise the bar |
+| `SeekIndoors` | A roofed spot in an enclosed room |
+| `SeekOutdoors` | Open sky |
+
+The pawn can stay where it is if the current spot already helps. Only the active indoor or outdoor preference sends a signal.
+
+If you use **Dubs Bad Hygiene** or **Dubs Bad Hygiene Lite**, the pawn also senses Bladder and Thirst when Dubs enables them for that pawn. Each signal rises continuously as the bar falls from full to empty. `Drink` or `UseToilet` can win even above the usual Dubs threshold.
 
 Only the winning action can request the corresponding job. Dubs checks whether the pawn can perform it and finds the water source or toilet. The pawn can miss a need even when the bar is empty, so dehydration and accidents are possible. Either need can be disabled in Dubs.
 
@@ -73,7 +84,8 @@ These counts describe anatomy. The simulation estimates electrical effects. Each
 | Light at the pawn's position | R1-R6 |
 | Contrast with a brighter spot | LC10a |
 | Fatigue adjusted for ambient light | ExR1 and TuBu06 |
-| Food | ORN_DM1, ORN_DM2 and ORN_VA2 |
+| Food scent | ORN_DM1, ORN_DM2 and ORN_VA2 |
+| Hunger | ISN |
 | Fire | ORN_DA2 and ORN_DL5 |
 | Heat above the comfort range | TRN_VP2 |
 | Cold below the comfort range | TRN_VP3a and TRN_VP3b |
@@ -86,6 +98,17 @@ These counts describe anatomy. The simulation estimates electrical effects. Each
 The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming.
 
 Phototaxis uses activity in AOTU014. Thermotaxis uses VP2_l2PN for seeking cooler spots and VP3+_l2PN for seeking warmer ones. The sleep decision uses ER5. The optional Dubs actions use VP4_vPN for drinking and IN09A032 for toilet use. These are gameplay proxies. This experiment does not reproduce a living fly's behavior.
+
+The following assignments adapt connected neuron groups to RimWorld needs. Their names describe what the pawn does in the game. They make no claim that flies seek chairs, artwork or buildings.
+
+| Need | Stimulated cells | Readout |
+| --- | --- | --- |
+| Comfort | SNpp39 | IN14A086 |
+| Beauty | LC9 | PVLP004 |
+| Indoors | LC15 | PVLP121 |
+| Outdoors | LC10d | AOTU007 |
+
+The dataset describes wiring. Researchers have linked specific cells to [defensive responses](https://pubmed.ncbi.nlm.nih.gov/30209268/), [reward learning](https://pubmed.ncbi.nlm.nih.gov/22810589/) and [hunger and thirst](https://pmc.ncbi.nlm.nih.gov/articles/PMC10513480/). The game supplies the input levels. The model does not infer a general emotional state or simulate learning from social rejection.
 
 ## Credits and building
 

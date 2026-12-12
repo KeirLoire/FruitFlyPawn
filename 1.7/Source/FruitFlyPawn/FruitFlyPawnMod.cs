@@ -19,6 +19,8 @@ namespace FruitFlyPawn
 
             BadHygieneActive = ModLister.GetActiveModWithIdentifier("Dubwise.DubsBadHygiene", true) != null
                 || ModLister.GetActiveModWithIdentifier("Dubwise.DubsBadHygiene.Lite", true) != null;
+            if (BadHygieneActive)
+                HygieneNeeds.PatchJobPriorities(harmony);
 
             MaleCns = null;
             string directory = Path.Combine(content.RootDir, "1.7", "Assemblies");

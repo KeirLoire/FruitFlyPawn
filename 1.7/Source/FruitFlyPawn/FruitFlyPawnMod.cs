@@ -10,11 +10,15 @@ namespace FruitFlyPawn
     {
         // Only the wiring is shared. Each pawn owns its own LIF state.
         internal static ConnectomeGraph MaleCns { get; private set; }
+        internal static bool BadHygieneActive { get; private set; }
 
         public FruitFlyPawnMod(ModContentPack content) : base(content)
         {
             var harmony = new HarmonyLib.Harmony("keirloire.fruitflypawn");
             harmony.PatchAll(Assembly.GetExecutingAssembly());
+
+            BadHygieneActive = ModLister.GetActiveModWithIdentifier("Dubwise.DubsBadHygiene", true) != null
+                || ModLister.GetActiveModWithIdentifier("Dubwise.DubsBadHygiene.Lite", true) != null;
 
             MaleCns = null;
             string directory = Path.Combine(content.RootDir, "1.7", "Assemblies");

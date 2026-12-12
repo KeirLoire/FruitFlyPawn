@@ -5,13 +5,25 @@
         <defName>FruitFlyMain</defName>
         <thinkRoot Class="ThinkNode_Priority">
             <subNodes>
-                <!-- Only a decoded escape response takes priority over sleep. -->
+                <!-- Neural escape always gets the first chance to issue a job. -->
                 <li Class="FruitFlyPawn.ThinkNode_FlyEmergency" />
 
-                <!-- The sorter checks vanilla sleep priority, including the timetable. -->
+                <!-- The native job givers retain their own eligibility and priority checks. -->
                 <li Class="ThinkNode_PrioritySorter">
                     <subNodes>
                         <li Class="RimWorld.JobGiver_GetRest" />
+                        <li Class="FruitFlyPawn.ThinkNode_FlyNeed" MayRequireAnyOf="Dubwise.DubsBadHygiene,Dubwise.DubsBadHygiene.Lite">
+                            <action>Drink</action>
+                            <subNodes>
+                                <li Class="DubsBadHygiene.JobGiver_DrinkWater" />
+                            </subNodes>
+                        </li>
+                        <li Class="FruitFlyPawn.ThinkNode_FlyNeed" MayRequireAnyOf="Dubwise.DubsBadHygiene,Dubwise.DubsBadHygiene.Lite">
+                            <action>UseToilet</action>
+                            <subNodes>
+                                <li Class="DubsBadHygiene.JobGiver_UseToilet" />
+                            </subNodes>
+                        </li>
                     </subNodes>
                 </li>
 

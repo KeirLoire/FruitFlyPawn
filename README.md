@@ -32,6 +32,16 @@ Both networks read the pawn's needs. Hunger strengthens the scent of nearby food
 
 Ongoing pain stimulates the pain channel and heightens sensitivity to danger. A fresh injury briefly adds a danger signal. If the network selects flight, the pawn can interrupt its current job and sprint away from the source. Some injuries produce no escape response.
 
+### After recruitment
+
+Low Recreation, Beauty or Outdoors makes nearby movement more noticeable. Low Comfort strengthens the response to uncomfortable temperatures. Pawns with an Indoors need become more sensitive to weather when that need is low. These inputs change how the pawn senses its surroundings. They do not assign recreation jobs or choose destinations.
+
+If you use **Dubs Bad Hygiene** or **Dubs Bad Hygiene Lite**, the pawn also senses Bladder and Thirst when Dubs enables them for that pawn. Each bar starts sending a signal at 30% and sends a stronger signal as it falls. You can see `Drink` or `UseToilet` in **Neural state** when that action wins.
+
+Only the winning action can request the corresponding job. Dubs checks whether the pawn can perform it and finds the water source or toilet. The pawn can miss a need even when the bar is empty, so dehydration and accidents are possible. Either need can be disabled in Dubs.
+
+### MaleCNS mapping
+
 The loader selects the 165,122 bodies whose annotation status is `Traced`. It keeps all 25,563,197 directed connections between them, including single-synapse connections. Their original `weight` values total 124,025,046 synapses. It skips connections to untraced segments. The source files stay unchanged.
 
 These counts describe anatomy. The simulation estimates electrical effects. Each spike delivers its connection counts on the next simulation step. The model treats GABA, histamine and glutamate predictions as inhibitory and other or unknown transmitters as excitatory. It scales each target's input by `70 / max(100, total incoming synapses)`. This gain and the game actions are modeling choices.
@@ -45,11 +55,15 @@ These counts describe anatomy. The simulation estimates electrical effects. Each
 | Temperature | Thermosensory class |
 | Weather | Wind/gravity and grooming subclasses |
 | Pain and recent injury | Tactile mechanosensory class |
+| Thirst | HRN_VP4 |
+| Bladder pressure | Abdominal mechanosensory proprioceptive cells |
 
-The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming. These are gameplay proxies. RimWorld still handles the jobs, targets and paths. This experiment does not reproduce a living fly's behavior.
+The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming. The optional Dubs actions use VP4_vPN for drinking and IN09A032 for toilet use. These are gameplay proxies. This experiment does not reproduce a living fly's behavior.
 
 ## Credits and building
 
 [MaleCNS v1.0](https://male-cns.janelia.org/release/) is a collaboration between FlyEM at HHMI Janelia, the University of Cambridge, the MRC Laboratory of Molecular Biology and Google Research. The [dataset](https://male-cns.janelia.org/download/) is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The optional files and generated cache are excluded from the release.
 
 Build `1.7/Source/FruitFlyPawn.sln` with the .NET 10 SDK. Keep the three Apache Arrow DLLs and their license with the mod DLL. RimWorld 1.7 supplies the compression libraries.
+
+`1.7/Source/lib/BadHygiene.dll` is a build reference only. Leave it out of the release. At runtime, Dubs Bad Hygiene supplies its own DLL when enabled.

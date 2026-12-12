@@ -8,8 +8,7 @@ namespace FruitFlyPawn.Neural
 {
     /// <summary>
     /// Translates RimWorld game state into sensory neuron input currents.
-    /// Each sensory channel maps to a biologically-grounded sensory modality
-    /// in Drosophila melanogaster.
+    /// The mappings from game needs to sensory channels are gameplay choices.
     /// </summary>
     public class SensoryEncoder
     {
@@ -28,7 +27,12 @@ namespace FruitFlyPawn.Neural
         private float dangerGain;
         private float motionGain;
         private float foodGain;
+        private float temperatureGain;
+        private float weatherGain;
         private float pain;
+
+        internal float ThirstDrive { get; private set; }
+        internal float BladderDrive { get; private set; }
 
         // Direction and target are useful only if escape wins in the motor decoder.
         public Thing EscapeSource { get; private set; }
@@ -67,11 +71,16 @@ namespace FruitFlyPawn.Neural
             EscapeSource = null;
             EscapeHeading = null;
             dangerSignal = 0f;
+            ThirstDrive = BladderDrive = 0f;
 
             if (pawn.Dead || pawn.Map == null)
                 return;
 
             ReadBodyState(pawn);
+            if (ThirstDrive > 0f)
+                InjectToChannel(simulator, graph, SensoryChannel.Thirst, MAX_SENSORY_CURRENT * ThirstDrive);
+            if (BladderDrive > 0f)
+                InjectToChannel(simulator, graph, SensoryChannel.Bladder, MAX_SENSORY_CURRENT * BladderDrive);
             EncodeThreatProximity(pawn);
             EncodeMotionDetection(pawn, simulator, graph);
             EncodeFoodGradient(pawn, simulator, graph);
@@ -97,6 +106,21 @@ namespace FruitFlyPawn.Neural
             dangerGain = 1.25f - 0.5f * mood + 0.25f * pain;
             foodGain = 0.85f + 0.3f * mood;
             motionGain = 0.5f + 0.5f * rest;
+            temperatureGain = weatherGain = 1f;
+
+            var needs = pawn.needs;
+            if (needs == null || !pawn.IsFreeColonist)
+                return;
+
+            // A missing or satisfied need leaves the corresponding sense alone.
+            static float Deficit(Need need) => 1f - Math.Clamp(need?.CurLevelPercentage ?? 1f, 0f, 1f);
+            motionGain *= 1f + 0.25f * Deficit(needs.joy) + 0.15f * Deficit(needs.beauty)
+                + 0.2f * Deficit(needs.outdoors);
+            temperatureGain += 0.5f * Deficit(needs.comfort);
+            weatherGain += 0.5f * Deficit(needs.indoors);
+
+            ThirstDrive = HygieneNeeds.Drive(needs, FlyAction.Drink);
+            BladderDrive = HygieneNeeds.Drive(needs, FlyAction.UseToilet);
         }
 
         public void NotifyDamage(float amount, Thing source = null, float angle = -1f)
@@ -273,7 +297,8 @@ namespace FruitFlyPawn.Neural
             discomfort = Math.Min(discomfort, 1.0f);
             if (discomfort > 0.01f)
             {
-                InjectToChannel(simulator, graph, SensoryChannel.Thermosensory, discomfort * MAX_SENSORY_CURRENT * 0.4f);
+                InjectToChannel(simulator, graph, SensoryChannel.Thermosensory,
+                    discomfort * MAX_SENSORY_CURRENT * 0.4f * temperatureGain);
             }
         }
 
@@ -307,7 +332,8 @@ namespace FruitFlyPawn.Neural
 
             if (weatherSignal > 0.01f)
             {
-                InjectToChannel(simulator, graph, SensoryChannel.Mechanosensory, weatherSignal * MAX_SENSORY_CURRENT * 0.3f);
+                InjectToChannel(simulator, graph, SensoryChannel.Mechanosensory,
+                    weatherSignal * MAX_SENSORY_CURRENT * 0.3f * weatherGain);
             }
         }
 

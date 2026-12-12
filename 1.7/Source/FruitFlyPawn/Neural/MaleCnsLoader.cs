@@ -103,6 +103,8 @@ namespace FruitFlyPawn.Neural
                 "T4a" or "T4b" or "T4c" or "T4d" or "T5a" or "T5b" or "T5c" or "T5d" => SensoryChannel.VisualMotion,
                 "ORN_DM1" or "ORN_DM2" or "ORN_VA2" => SensoryChannel.OlfactoryFood,
                 "ORN_DA2" or "ORN_DL5" => SensoryChannel.OlfactoryDanger,
+                "HRN_VP4" => SensoryChannel.Thirst,
+                _ when category == "mechanosensory_proprioceptive" && subclass == "abdomen" => SensoryChannel.Bladder,
                 _ when category == "thermosensory" => SensoryChannel.Thermosensory,
                 _ when subclass is "wind_gravity" or "grooming" => SensoryChannel.Mechanosensory,
                 _ when category == "mechanosensory_tactile" => SensoryChannel.Nociceptor,
@@ -123,6 +125,8 @@ namespace FruitFlyPawn.Neural
                 "DM1_lPN" or "DM2_lPN" or "VA2_adPN" => MotorChannel.Forage,
                 "aIPg1" or "aIPg2" => MotorChannel.Attack,
                 "DNg07" => MotorChannel.Groom,
+                "VP4_vPN" => MotorChannel.Drink,
+                "IN09A032" => MotorChannel.UseToilet,
                 _ => null
             };
             if (!output.HasValue)

@@ -25,5 +25,7 @@ Add the optional MaleCNS v1.0 files to use the recorded connections between trac
     <li>Ludeon.RimWorld.Ideology</li>
     <li>Ludeon.RimWorld.Biotech</li>
     <li>Ludeon.RimWorld.Odyssey</li>
+    <li>Dubwise.DubsBadHygiene</li>
+    <li>Dubwise.DubsBadHygiene.Lite</li>
   </loadAfter>
 </ModMetaData>

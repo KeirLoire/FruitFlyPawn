@@ -84,32 +84,11 @@ namespace FruitFlyPawn.Neural
                 }
             }
 
-            // Map sensory channels to sensory neuron indices
-            int sensoryPerChannel = Math.Max(1, sensoryCount / 7);
-            foreach (SensoryChannel channel in Enum.GetValues(typeof(SensoryChannel)))
-            {
-                var indices = new List<int>();
-                int start = (int)channel * sensoryPerChannel;
-                for (int i = start; i < Math.Min(start + sensoryPerChannel, sensoryCount); i++)
-                {
-                    indices.Add(i);
-                }
-                graph.SensoryNeurons[channel] = indices;
-            }
-
-            // Map motor channels to motor neuron indices
+            // Reserve two cells in each layer for optional inputs and
+            // outputs. These were unassigned in the 668-cell network.
             int motorStart = sensoryCount + interCount;
-            int motorPerChannel = Math.Max(1, motorCount / 7);
-            foreach (MotorChannel channel in Enum.GetValues(typeof(MotorChannel)))
-            {
-                var indices = new List<int>();
-                int start = motorStart + (int)channel * motorPerChannel;
-                for (int i = start; i < Math.Min(start + motorPerChannel, neuronCount); i++)
-                {
-                    indices.Add(i);
-                }
-                graph.MotorNeurons[channel] = indices;
-            }
+            MapSyntheticLayer(graph.SensoryNeurons, 0, sensoryCount);
+            MapSyntheticLayer(graph.MotorNeurons, motorStart, motorCount);
 
             // Build adjacency lists, then convert to CSR
             // Create a small-world connectivity pattern:
@@ -182,6 +161,17 @@ namespace FruitFlyPawn.Neural
                 }
             }
 
+            // Each optional sensory cell still has to spike and excite a
+            // distinct readout. Neither connection exists in the MaleCNS loader.
+            void LinkNeed(SensoryChannel input, MotorChannel output)
+            {
+                foreach (int sensory in graph.SensoryNeurons[input])
+                    foreach (int motor in graph.MotorNeurons[output])
+                        adjacencyLists[sensory].Add((motor, 16f));
+            }
+            LinkNeed(SensoryChannel.Thirst, MotorChannel.Drink);
+            LinkNeed(SensoryChannel.Bladder, MotorChannel.UseToilet);
+
             // Convert adjacency lists to CSR
             int totalSynapses = 0;
             for (int i = 0; i < neuronCount; i++)
@@ -207,6 +197,23 @@ namespace FruitFlyPawn.Neural
 
             Log.Message($"[FruitFlyPawn] Synthetic connectome generated: {neuronCount} neurons, {totalSynapses} synapses");
             return graph;
+        }
+
+        private static void MapSyntheticLayer<T>(Dictionary<T, List<int>> groups, int start, int count)
+            where T : struct, Enum
+        {
+            var channels = Enum.GetValues<T>();
+            int regularGroups = channels.Length - 2;
+            int width = Math.Max(1, (count - 2) / regularGroups);
+            int next = start;
+            for (int i = 0; i < channels.Length; i++)
+            {
+                int size = i < regularGroups ? width : 1;
+                var cells = new List<int>(size);
+                for (int j = 0; j < size && next < start + count; j++)
+                    cells.Add(next++);
+                groups[channels[i]] = cells;
+            }
         }
     }
 }

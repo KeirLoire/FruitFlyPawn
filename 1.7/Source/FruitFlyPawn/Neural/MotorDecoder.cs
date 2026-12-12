@@ -15,7 +15,9 @@ namespace FruitFlyPawn.Neural
         Flee = 3,
         Forage = 4,
         Attack = 5,
-        Groom = 6
+        Groom = 6,
+        Drink = 7,
+        UseToilet = 8
     }
 
     /// <summary>
@@ -89,6 +91,13 @@ namespace FruitFlyPawn.Neural
                 }
             }
 
+            // Suppress residual spikes once a need is satisfied or removed.
+            // An active need permits competition, never an automatic job.
+            if (encoder.ThirstDrive <= 0f)
+                ChannelActivations[MotorChannel.Drink] = 0f;
+            if (encoder.BladderDrive <= 0f)
+                ChannelActivations[MotorChannel.UseToilet] = 0f;
+
             // Transfer targeting info from encoder
             ThreatSource = encoder.EscapeSource;
             FoodTarget = encoder.NearestFood;
@@ -161,6 +170,22 @@ namespace FruitFlyPawn.Neural
             {
                 bestActivation = groomActivation;
                 bestAction = FlyAction.Groom;
+            }
+
+            float drinkActivation = ChannelActivations[MotorChannel.Drink];
+            if (drinkActivation > bestActivation)
+            {
+                bestActivation = drinkActivation;
+                bestAction = FlyAction.Drink;
+                bestHeading = 0f;
+            }
+
+            float toiletActivation = ChannelActivations[MotorChannel.UseToilet];
+            if (toiletActivation > bestActivation)
+            {
+                bestActivation = toiletActivation;
+                bestAction = FlyAction.UseToilet;
+                bestHeading = 0f;
             }
 
             // If nothing above threshold, default to grooming or wandering

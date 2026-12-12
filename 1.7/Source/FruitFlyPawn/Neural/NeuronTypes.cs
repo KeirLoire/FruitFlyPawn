@@ -31,7 +31,9 @@ namespace FruitFlyPawn.Neural
         OlfactoryDanger = 3,    // ORN→PN danger/predator odor
         Thermosensory = 4,      // Temperature sensing
         Mechanosensory = 5,     // Touch/vibration
-        Nociceptor = 6          // Pain/damage
+        Nociceptor = 6,         // Pain/damage
+        Thirst = 7,             // Optional Dubs Bad Hygiene inputs
+        Bladder = 8
     }
 
     /// <summary>
@@ -45,7 +47,9 @@ namespace FruitFlyPawn.Neural
         GiantFiber = 3,
         Forage = 4,
         Attack = 5,
-        Groom = 6
+        Groom = 6,
+        Drink = 7,
+        UseToilet = 8
     }
 
     public static class NeuralConstants

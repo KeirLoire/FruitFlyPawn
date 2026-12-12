@@ -36,7 +36,9 @@ namespace FruitFlyPawn.Neural
         Bladder = 8,
         AmbientLight = 9,       // Brightness at the pawn
         LightContrast = 10,     // Positive brightness difference nearby
-        SleepPressure = 11      // Fatigue, amplified by darkness
+        SleepPressure = 11,     // Fatigue, amplified by darkness
+        Heat = 12,              // Above the pawn's comfort range
+        Cold = 13               // Below the pawn's comfort range
     }
 
     /// <summary>
@@ -54,7 +56,9 @@ namespace FruitFlyPawn.Neural
         Drink = 7,
         UseToilet = 8,
         SeekLight = 9,
-        Sleep = 10
+        Sleep = 10,
+        SeekCooler = 11,
+        SeekWarmer = 12
     }
 
     public static class NeuralConstants

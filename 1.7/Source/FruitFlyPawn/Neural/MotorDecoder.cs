@@ -19,7 +19,9 @@ namespace FruitFlyPawn.Neural
         Drink = 7,
         UseToilet = 8,
         SeekLight = 9,
-        Sleep = 10
+        Sleep = 10,
+        SeekCooler = 11,
+        SeekWarmer = 12
     }
 
     /// <summary>
@@ -32,6 +34,8 @@ namespace FruitFlyPawn.Neural
     /// </summary>
     public class MotorDecoder
     {
+        private bool lastAlarmWasThermal;
+
         /// <summary>
         /// The currently dominant action determined by motor neuron activity.
         /// </summary>
@@ -101,8 +105,22 @@ namespace FruitFlyPawn.Neural
                 ChannelActivations[MotorChannel.UseToilet] = 0f;
             if (!encoder.LightTarget.IsValid)
                 ChannelActivations[MotorChannel.SeekLight] = 0f;
+            if (!encoder.ThermalTarget.IsValid || !encoder.Temperature.TooHot)
+                ChannelActivations[MotorChannel.SeekCooler] = 0f;
+            if (!encoder.ThermalTarget.IsValid || !encoder.Temperature.TooCold)
+                ChannelActivations[MotorChannel.SeekWarmer] = 0f;
             if (encoder.SleepPressure <= 0f)
                 ChannelActivations[MotorChannel.Sleep] = 0f;
+
+            // After reaching relief, don't reinterpret a lingering thermal
+            // response as directionless flight. A new alarm takes over at once.
+            if (encoder.HasDanger)
+                lastAlarmWasThermal = encoder.ThermalEscape;
+            else if (lastAlarmWasThermal)
+            {
+                lastAlarmWasThermal = ChannelActivations[MotorChannel.GiantFiber] > NeuralConstants.MOTOR_ACTIVATION_THRESHOLD;
+                ChannelActivations[MotorChannel.GiantFiber] = 0f;
+            }
 
             // Transfer targeting info from encoder
             ThreatSource = encoder.EscapeSource;
@@ -202,12 +220,19 @@ namespace FruitFlyPawn.Neural
                 bestHeading = 0f;
             }
 
-            // A brighter cell is only a candidate. Its readout has to win.
-            if (ChannelActivations[MotorChannel.SeekLight] > bestActivation)
+            // A sampled destination is only a candidate. Its readout has to win.
+            void ConsiderTarget(MotorChannel channel, FlyAction action, float bearing)
             {
-                bestAction = FlyAction.SeekLight;
-                bestHeading = encoder.LightBearing;
+                if (ChannelActivations[channel] > bestActivation)
+                {
+                    bestActivation = ChannelActivations[channel];
+                    bestAction = action;
+                    bestHeading = bearing;
+                }
             }
+            ConsiderTarget(MotorChannel.SeekCooler, FlyAction.SeekCooler, encoder.ThermalBearing);
+            ConsiderTarget(MotorChannel.SeekWarmer, FlyAction.SeekWarmer, encoder.ThermalBearing);
+            ConsiderTarget(MotorChannel.SeekLight, FlyAction.SeekLight, encoder.LightBearing);
 
             // If nothing above threshold, default to grooming or wandering
             if (bestAction == FlyAction.None)

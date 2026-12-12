@@ -32,6 +32,11 @@ namespace FruitFlyPawn
                 case FlyAction.Attack:
                     return TryMakeAttackJob(pawn, brain);
 
+                case FlyAction.SeekCooler:
+                case FlyAction.SeekWarmer:
+                    return brain.Encoder.ThermalTargetStillValid(pawn, emergency: false)
+                        ? MakeMoveJob(brain.Encoder.ThermalTarget) : null;
+
                 case FlyAction.SeekLight:
                     // Use the exact sampled cell, including a due-east target
                     // whose bearing would otherwise be treated as random.

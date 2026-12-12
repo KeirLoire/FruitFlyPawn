@@ -17,8 +17,6 @@ namespace FruitFlyPawn.Neural
         private const float MAX_SENSORY_CURRENT = 5.0f;
         private const float LIGHT_RADIUS = 5f;
         private const float MIN_LIGHT_CONTRAST = 0.1f;
-        private const float COMFORTABLE_TEMP_MIN = 10f;
-        private const float COMFORTABLE_TEMP_MAX = 35f;
         private const float DAMAGE_FOR_FULL_SIGNAL = 6f;
         private const float DAMAGE_DECAY = 0.9f;
 
@@ -41,9 +39,15 @@ namespace FruitFlyPawn.Neural
         public IntVec3 LightTarget { get; private set; } = IntVec3.Invalid;
         internal float LightBearing { get; private set; }
 
+        internal ThermalSense Temperature { get; private set; }
+        internal IntVec3 ThermalTarget { get; private set; } = IntVec3.Invalid;
+        internal float ThermalBearing { get; private set; }
+        internal bool ThermalEscape { get; private set; }
+
         // Direction and target are useful only if escape wins in the motor decoder.
         public Thing EscapeSource { get; private set; }
         public float? EscapeHeading { get; private set; }
+        internal bool HasDanger => dangerSignal > 0f;
 
         /// <summary>
         /// Direction from the pawn toward the nearest threat, in radians.
@@ -81,10 +85,15 @@ namespace FruitFlyPawn.Neural
             ThirstDrive = BladderDrive = SleepPressure = 0f;
             AmbientLight = LightBearing = 0f;
             LightTarget = IntVec3.Invalid;
+            Temperature = default;
+            ThermalTarget = IntVec3.Invalid;
+            ThermalBearing = 0f;
+            ThermalEscape = false;
 
             if (pawn.Dead || pawn.Map == null)
                 return;
 
+            Temperature = new ThermalSense(pawn);
             EncodeLight(pawn, simulator, graph);
             ReadBodyState(pawn);
             if (SleepPressure > 0f)
@@ -97,9 +106,9 @@ namespace FruitFlyPawn.Neural
             EncodeMotionDetection(pawn, simulator, graph);
             EncodeFoodGradient(pawn, simulator, graph);
             EncodeDangerOlfactory(pawn, simulator, graph);
-            EncodeTemperature(pawn, simulator, graph);
             EncodeMechanosensory(pawn, simulator, graph);
             EncodeInjury(pawn, simulator, graph);
+            EncodeTemperature(pawn, simulator, graph);
 
             // Reuse the looming input for salient hazards. Neither this signal
             // nor pain writes to a motor neuron or selects a flee job.
@@ -154,7 +163,7 @@ namespace FruitFlyPawn.Neural
             // Nearest first, so equal brightness never pulls the pawn farther
             // into a lit area. Ignore small variations and uniform lighting.
             float minGlow = AmbientLight + MIN_LIGHT_CONTRAST;
-            if (minGlow > 1f)
+            if (minGlow > 1f || Temperature.Pressure >= 1f)
                 return;
 
             float bestGlow = AmbientLight;
@@ -165,7 +174,8 @@ namespace FruitFlyPawn.Neural
                 if (!cell.InBounds(map))
                     continue;
                 float glow = map.glowGrid.GroundGlowAt(cell);
-                if (glow < minGlow || glow <= bestGlow || !CanSeeLightTarget(pawn, cell))
+                if (glow < minGlow || glow <= bestGlow || !CanSeeLightTarget(pawn, cell)
+                    || !Temperature.AllowsLight(pawn, cell))
                     continue;
                 bestGlow = glow;
                 LightTarget = cell;
@@ -179,7 +189,7 @@ namespace FruitFlyPawn.Neural
             LightBearing = MathF.Atan2(LightTarget.z - origin.z, LightTarget.x - origin.x);
             // Keep moderate contrasts perceptible as the pawn approaches a lamp.
             InjectToChannel(simulator, graph, SensoryChannel.LightContrast,
-                MAX_SENSORY_CURRENT * MathF.Sqrt(bestGlow - AmbientLight));
+                MAX_SENSORY_CURRENT * MathF.Sqrt(bestGlow - AmbientLight) * (1f - Temperature.Pressure));
         }
 
         private static bool CanSeeLightTarget(Pawn pawn, IntVec3 cell)
@@ -197,7 +207,15 @@ namespace FruitFlyPawn.Neural
             return LightTarget.IsValid && LightTarget.InBounds(pawn.Map)
                 && pawn.Position.DistanceToSquared(LightTarget) <= LIGHT_RADIUS * LIGHT_RADIUS
                 && grid.GroundGlowAt(LightTarget) >= grid.GroundGlowAt(pawn.Position) + MIN_LIGHT_CONTRAST
-                && CanSeeLightTarget(pawn, LightTarget);
+                && CanSeeLightTarget(pawn, LightTarget) && new ThermalSense(pawn).AllowsLight(pawn, LightTarget);
+        }
+
+        internal bool ThermalTargetStillValid(Pawn pawn, bool emergency)
+        {
+            var current = new ThermalSense(pawn);
+            return (!emergency || current.Alarm > 0f)
+                && current.TooHot == Temperature.TooHot && current.TooCold == Temperature.TooCold
+                && current.StillImproves(pawn, ThermalTarget);
         }
 
         private float Visibility(Pawn pawn, IntVec3 subject)
@@ -372,22 +390,25 @@ namespace FruitFlyPawn.Neural
 
         private void EncodeTemperature(Pawn pawn, LIFSimulator simulator, ConnectomeGraph graph)
         {
-            if (!graph.SensoryNeurons.ContainsKey(SensoryChannel.Thermosensory))
+            if (Temperature.Pressure <= 0f)
                 return;
 
-            float ambientTemp = pawn.AmbientTemperature;
-            float discomfort = 0f;
+            float current = MAX_SENSORY_CURRENT * temperatureGain;
+            InjectToChannel(simulator, graph, SensoryChannel.Thermosensory,
+                current * 0.4f * Temperature.Pressure);
+            InjectToChannel(simulator, graph, Temperature.TooHot ? SensoryChannel.Heat : SensoryChannel.Cold,
+                current * MathF.Sqrt(Temperature.Pressure));
 
-            if (ambientTemp < COMFORTABLE_TEMP_MIN)
-                discomfort = (COMFORTABLE_TEMP_MIN - ambientTemp) / 30f;
-            else if (ambientTemp > COMFORTABLE_TEMP_MAX)
-                discomfort = (ambientTemp - COMFORTABLE_TEMP_MAX) / 30f;
+            ThermalTarget = Temperature.FindTarget(pawn);
+            if (!ThermalTarget.IsValid)
+                return;
 
-            discomfort = Math.Min(discomfort, 1.0f);
-            if (discomfort > 0.01f)
+            ThermalBearing = MathF.Atan2(ThermalTarget.z - pawn.Position.z, ThermalTarget.x - pawn.Position.x);
+            // A threat, fire or fresh injury keeps its own escape direction.
+            if (Temperature.Alarm > 0f && !HasDanger)
             {
-                InjectToChannel(simulator, graph, SensoryChannel.Thermosensory,
-                    discomfort * MAX_SENSORY_CURRENT * 0.4f * temperatureGain);
+                ThermalEscape = true;
+                SenseDanger(pawn, Temperature.Alarm, null, ThermalBearing);
             }
         }
 

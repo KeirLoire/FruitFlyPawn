@@ -5,10 +5,7 @@ using Verse.AI;
 namespace FruitFlyPawn
 {
     /// <summary>
-    /// Emergency escape locomotion driven by the Giant Fiber system.
-    /// The fly sprints away from the threat source at maximum speed.
-    /// In real Drosophila, the Giant Fiber escape response triggers
-    /// within 10ms — the fastest reflex in the insect's repertoire.
+    /// Sprint away from a threat or toward thermal relief after a neural emergency decision.
     /// </summary>
     public class JobDriver_FlyFlee : JobDriver
     {

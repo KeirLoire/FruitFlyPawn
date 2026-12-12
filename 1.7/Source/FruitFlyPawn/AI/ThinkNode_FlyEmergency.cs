@@ -17,10 +17,27 @@ namespace FruitFlyPawn
         protected override Job TryGiveJob(Pawn pawn)
         {
             var brain = pawn.TryGetComp<CompFlyBrain>();
-            if (brain?.Decoder?.CurrentAction != FlyAction.Flee || !pawn.Spawned || pawn.DeadOrDowned)
+            if (brain?.Decoder == null || !pawn.Spawned || pawn.DeadOrDowned)
+                return null;
+            var action = brain.Decoder.CurrentAction;
+            bool seekingRelief = action is FlyAction.SeekCooler or FlyAction.SeekWarmer;
+            if (action != FlyAction.Flee && !seekingRelief)
                 return null;
             if (pawn.CurJobDef == JobDefOf.Flee || pawn.CurJobDef == FlyDefOf.FlyFlee)
                 return null;
+
+            // Only a winning neural response can interrupt the current job.
+            // A thermal alarm must never fall back to a random sprint.
+            if (seekingRelief || brain.Encoder.ThermalEscape)
+            {
+                if (brain.Encoder.Temperature.Alarm <= 0f
+                    || !brain.Encoder.ThermalTargetStillValid(pawn, emergency: true))
+                    return null;
+                var escape = JobMaker.MakeJob(FlyDefOf.FlyFlee, brain.Encoder.ThermalTarget);
+                escape.locomotionUrgency = LocomotionUrgency.Sprint;
+                escape.expiryInterval = 150;
+                return escape;
+            }
 
             Thing source = brain.Decoder.ThreatSource;
             bool hasSource = source != null && source.Spawned && source.Map == pawn.Map && source != pawn;

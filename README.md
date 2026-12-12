@@ -38,6 +38,14 @@ The pawn reads the light on its tile, including daylight, roofs and lamps. Movem
 
 For phototaxis, the pawn looks for a visible spot within five cells that is at least 10 percentage points brighter. It favors the brightest spot and breaks ties by distance. The pawn walks toward it only if `SeekLight` wins in **Neural state** and the destination is still brighter and reachable when the job starts. Uniform light gives the pawn no direction to follow.
 
+### Temperature and light
+
+The pawn uses its own RimWorld comfort range, including clothing. Above that range, heat stimulates `SeekCooler`. Below it, cold stimulates `SeekWarmer`. Both compete with `SeekLight` and the other neural actions. The attraction to brighter spots fades as the pawn approaches the edge of its safe temperature range. Light still affects vision and sleep.
+
+For thermotaxis, the pawn looks up to 12 cells away for the nearest reachable comfortable spot. If none is available, it favors the spot that brings it closest to comfort without crossing into the opposite extreme. A lamp cannot lure the pawn somewhere more uncomfortable. The pawn checks the destination again before moving.
+
+Outside the safe range, an available route to relief also stimulates the escape circuit. If the network selects thermal movement or a thermal `Flee`, the pawn can interrupt its job and sprint to that spot. A nearby threat, fire or fresh injury keeps its own escape direction. Without a better spot, temperature alone cannot trigger a blind sprint.
+
 ### Sleep
 
 As Rest falls, darkness makes the pawn more likely to choose `Sleep`. A tired pawn can still sleep in daylight. Both wild pawns and recruits need a winning sleep signal to start voluntary sleep. On an **Anything** schedule, a pawn in a dark room can decide to sleep before Rest falls to 30%. **Work** blocks voluntary sleep, and a **Sleep** period permits it without forcing it.
@@ -60,20 +68,24 @@ These counts describe anatomy. The simulation estimates electrical effects. Each
 
 | RimWorld stimulus | Stimulated cells |
 | --- | --- |
-| Nearby threat, close fire or recent injury | LC4 and LPLC2 |
+| Nearby threat, close fire, recent injury or thermal alarm | LC4 and LPLC2 |
 | Nearby motion | T4a–d and T5a–d |
 | Light at the pawn's position | R1-R6 |
 | Contrast with a brighter spot | LC10a |
 | Fatigue adjusted for ambient light | ExR1 and TuBu06 |
 | Food | ORN_DM1, ORN_DM2 and ORN_VA2 |
 | Fire | ORN_DA2 and ORN_DL5 |
-| Temperature | Thermosensory class |
+| Heat above the comfort range | TRN_VP2 |
+| Cold below the comfort range | TRN_VP3a and TRN_VP3b |
+| Discomfort in either direction | Remaining thermosensory cells |
 | Weather | Wind/gravity and grooming subclasses |
 | Pain and recent injury | Tactile mechanosensory class |
 | Thirst | HRN_VP4 |
 | Bladder pressure | Abdominal mechanosensory proprioceptive cells |
 
-The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming. Phototaxis uses activity in AOTU014. The sleep decision uses ER5. The optional Dubs actions use VP4_vPN for drinking and IN09A032 for toilet use. These are gameplay proxies. This experiment does not reproduce a living fly's behavior.
+The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming.
+
+Phototaxis uses activity in AOTU014. Thermotaxis uses VP2_l2PN for seeking cooler spots and VP3+_l2PN for seeking warmer ones. The sleep decision uses ER5. The optional Dubs actions use VP4_vPN for drinking and IN09A032 for toilet use. These are gameplay proxies. This experiment does not reproduce a living fly's behavior.
 
 ## Credits and building
 

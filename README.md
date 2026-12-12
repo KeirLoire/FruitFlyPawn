@@ -32,6 +32,12 @@ Both networks read the pawn's needs. Hunger strengthens the scent of nearby food
 
 Ongoing pain stimulates the pain channel and heightens sensitivity to danger. A fresh injury briefly adds a danger signal. If the network selects flight, the pawn can interrupt its current job and sprint away from the source. Some injuries produce no escape response.
 
+### Light and vision
+
+The pawn reads the light on its tile, including daylight, roofs and lamps. Movement and visible threats register more strongly in good light. If the pawn and the subject are both in complete darkness, their visual signal drops to 25% of its daylight strength. Walls block these visual signals. Darkness leaves pain and the alarm from a fresh injury unchanged.
+
+For phototaxis, the pawn looks for a visible spot within five cells that is at least 10 percentage points brighter. It favors the brightest spot and breaks ties by distance. The pawn walks toward it only if `SeekLight` wins in **Neural state** and the destination is still brighter and reachable when the job starts. Uniform light gives the pawn no direction to follow.
+
 ### After recruitment
 
 Low Recreation, Beauty or Outdoors makes nearby movement more noticeable. Low Comfort strengthens the response to uncomfortable temperatures. Pawns with an Indoors need become more sensitive to weather when that need is low. These inputs change how the pawn senses its surroundings. They do not assign recreation jobs or choose destinations.
@@ -50,6 +56,8 @@ These counts describe anatomy. The simulation estimates electrical effects. Each
 | --- | --- |
 | Nearby threat, close fire or recent injury | LC4 and LPLC2 |
 | Nearby motion | T4a–d and T5a–d |
+| Light at the pawn's position | R1-R6 |
+| Contrast with a brighter spot | LC10a |
 | Food | ORN_DM1, ORN_DM2 and ORN_VA2 |
 | Fire | ORN_DA2 and ORN_DL5 |
 | Temperature | Thermosensory class |
@@ -58,7 +66,7 @@ These counts describe anatomy. The simulation estimates electrical effects. Each
 | Thirst | HRN_VP4 |
 | Bladder pressure | Abdominal mechanosensory proprioceptive cells |
 
-The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming. The optional Dubs actions use VP4_vPN for drinking and IN09A032 for toilet use. These are gameplay proxies. This experiment does not reproduce a living fly's behavior.
+The decoder reads DNp01 for escape, DNp20 for forward movement, left and right DNpe017 for turns, DM1_lPN, DM2_lPN and VA2_adPN for foraging, aIPg1 and aIPg2 for attack, and DNg07 for grooming. Phototaxis uses activity in AOTU014. The optional Dubs actions use VP4_vPN for drinking and IN09A032 for toilet use. These are gameplay proxies. This experiment does not reproduce a living fly's behavior.
 
 ## Credits and building
 

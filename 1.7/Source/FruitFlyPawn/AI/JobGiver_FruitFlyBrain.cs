@@ -32,6 +32,14 @@ namespace FruitFlyPawn
                 case FlyAction.Attack:
                     return TryMakeAttackJob(pawn, brain);
 
+                case FlyAction.SeekLight:
+                    // Use the exact sampled cell, including a due-east target
+                    // whose bearing would otherwise be treated as random.
+                    if (!brain.Encoder.LightTargetStillValid(pawn)
+                        || !pawn.CanReach(brain.Encoder.LightTarget, PathEndMode.OnCell, Danger.None))
+                        return null;
+                    return MakeMoveJob(brain.Encoder.LightTarget);
+
                 case FlyAction.MoveForward:
                 case FlyAction.TurnAndMove:
                     return TryMakeMoveJob(pawn, brain);
@@ -70,6 +78,11 @@ namespace FruitFlyPawn
                 }
             }
 
+            return MakeMoveJob(targetCell);
+        }
+
+        private static Job MakeMoveJob(IntVec3 targetCell)
+        {
             Job job = JobMaker.MakeJob(FlyDefOf.FlyMove, targetCell);
             job.locomotionUrgency = LocomotionUrgency.Walk;
             job.expiryInterval = 200;

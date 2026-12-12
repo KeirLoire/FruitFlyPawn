@@ -15,6 +15,8 @@ namespace FruitFlyPawn.Neural
         private const float MAX_THREAT_DISTANCE = 20f;
         private const float MAX_FOOD_DISTANCE = 30f;
         private const float MAX_SENSORY_CURRENT = 5.0f;
+        private const float LIGHT_RADIUS = 5f;
+        private const float MIN_LIGHT_CONTRAST = 0.1f;
         private const float COMFORTABLE_TEMP_MIN = 10f;
         private const float COMFORTABLE_TEMP_MAX = 35f;
         private const float DAMAGE_FOR_FULL_SIGNAL = 6f;
@@ -33,6 +35,10 @@ namespace FruitFlyPawn.Neural
 
         internal float ThirstDrive { get; private set; }
         internal float BladderDrive { get; private set; }
+
+        public float AmbientLight { get; private set; }
+        public IntVec3 LightTarget { get; private set; } = IntVec3.Invalid;
+        internal float LightBearing { get; private set; }
 
         // Direction and target are useful only if escape wins in the motor decoder.
         public Thing EscapeSource { get; private set; }
@@ -72,11 +78,14 @@ namespace FruitFlyPawn.Neural
             EscapeHeading = null;
             dangerSignal = 0f;
             ThirstDrive = BladderDrive = 0f;
+            AmbientLight = LightBearing = 0f;
+            LightTarget = IntVec3.Invalid;
 
             if (pawn.Dead || pawn.Map == null)
                 return;
 
             ReadBodyState(pawn);
+            EncodeLight(pawn, simulator, graph);
             if (ThirstDrive > 0f)
                 InjectToChannel(simulator, graph, SensoryChannel.Thirst, MAX_SENSORY_CURRENT * ThirstDrive);
             if (BladderDrive > 0f)
@@ -123,6 +132,71 @@ namespace FruitFlyPawn.Neural
             BladderDrive = HygieneNeeds.Drive(needs, FlyAction.UseToilet);
         }
 
+        private void EncodeLight(Pawn pawn, LIFSimulator simulator, ConnectomeGraph graph)
+        {
+            // Ground glow includes sky, roofing and local light sources.
+            var map = pawn.Map;
+            var origin = pawn.Position;
+            AmbientLight = map.glowGrid.GroundGlowAt(origin);
+            InjectToChannel(simulator, graph, SensoryChannel.AmbientLight, MAX_SENSORY_CURRENT * AmbientLight);
+
+            // Nearest first, so equal brightness never pulls the pawn farther
+            // into a lit area. Ignore small variations and uniform lighting.
+            float minGlow = AmbientLight + MIN_LIGHT_CONTRAST;
+            if (minGlow > 1f)
+                return;
+
+            float bestGlow = AmbientLight;
+            int count = GenRadial.NumCellsInRadius(LIGHT_RADIUS);
+            for (int i = 1; i < count; i++)
+            {
+                var cell = origin + GenRadial.RadialPattern[i];
+                if (!cell.InBounds(map))
+                    continue;
+                float glow = map.glowGrid.GroundGlowAt(cell);
+                if (glow < minGlow || glow <= bestGlow || !CanSeeLightTarget(pawn, cell))
+                    continue;
+                bestGlow = glow;
+                LightTarget = cell;
+                if (bestGlow >= 1f)
+                    break;
+            }
+
+            if (!LightTarget.IsValid)
+                return;
+
+            LightBearing = MathF.Atan2(LightTarget.z - origin.z, LightTarget.x - origin.x);
+            // Keep moderate contrasts perceptible as the pawn approaches a lamp.
+            InjectToChannel(simulator, graph, SensoryChannel.LightContrast,
+                MAX_SENSORY_CURRENT * MathF.Sqrt(bestGlow - AmbientLight));
+        }
+
+        private static bool CanSeeLightTarget(Pawn pawn, IntVec3 cell)
+        {
+            var map = pawn.Map;
+            return cell.Standable(map) && !cell.ContainsStaticFire(map) && !cell.IsForbidden(pawn)
+                && GenSight.LineOfSight(pawn.Position, cell, map, skipFirstCell: true);
+        }
+
+        internal bool LightTargetStillValid(Pawn pawn)
+        {
+            // The pawn may have moved or the lamp may have switched off
+            // between the last sensory sample and the next job request.
+            var grid = pawn.Map.glowGrid;
+            return LightTarget.IsValid && LightTarget.InBounds(pawn.Map)
+                && pawn.Position.DistanceToSquared(LightTarget) <= LIGHT_RADIUS * LIGHT_RADIUS
+                && grid.GroundGlowAt(LightTarget) >= grid.GroundGlowAt(pawn.Position) + MIN_LIGHT_CONTRAST
+                && CanSeeLightTarget(pawn, LightTarget);
+        }
+
+        private float Visibility(Pawn pawn, IntVec3 subject)
+        {
+            if (!GenSight.LineOfSight(pawn.Position, subject, pawn.Map, skipFirstCell: true))
+                return 0f;
+            float light = (AmbientLight + pawn.Map.glowGrid.GroundGlowAt(subject)) * 0.5f;
+            return 0.25f + 0.75f * MathF.Sqrt(light);
+        }
+
         public void NotifyDamage(float amount, Thing source = null, float angle = -1f)
         {
             if (amount <= 0f)
@@ -155,9 +229,9 @@ namespace FruitFlyPawn.Neural
 
         private void EncodeThreatProximity(Pawn pawn)
         {
-            // Find nearest hostile pawn or threat
+            // Keep the nearest visible attack target. A brighter threat farther
+            // away can still provide the stronger escape stimulus.
             float nearestDist = MAX_THREAT_DISTANCE;
-            Thing nearestThreat = null;
 
             List<IAttackTarget> threats = pawn.Map.attackTargetsCache.GetPotentialTargetsFor(pawn);
             for (int i = 0; i < threats.Count; i++)
@@ -167,22 +241,26 @@ namespace FruitFlyPawn.Neural
                     continue;
 
                 float dist = pawn.Position.DistanceTo(threat.Position);
+                if (dist >= MAX_THREAT_DISTANCE)
+                    continue;
+                float visibility = Visibility(pawn, threat.Position);
+                if (visibility <= 0f)
+                    continue;
+
+                SenseDanger(pawn, (1f - dist / MAX_THREAT_DISTANCE) * visibility, threat);
                 if (dist < nearestDist)
                 {
                     nearestDist = dist;
-                    nearestThreat = threat;
+                    NearestThreat = threat;
                 }
             }
 
-            if (nearestThreat != null)
+            if (NearestThreat != null)
             {
-                NearestThreat = nearestThreat;
-                SenseDanger(pawn, 1f - nearestDist / MAX_THREAT_DISTANCE, nearestThreat);
-
                 // Compute bearing angle
                 ThreatBearing = (float)Math.Atan2(
-                    nearestThreat.Position.z - pawn.Position.z,
-                    nearestThreat.Position.x - pawn.Position.x);
+                    NearestThreat.Position.z - pawn.Position.z,
+                    NearestThreat.Position.x - pawn.Position.x);
             }
         }
 
@@ -191,7 +269,7 @@ namespace FruitFlyPawn.Neural
             if (!graph.SensoryNeurons.ContainsKey(SensoryChannel.VisualMotion))
                 return;
 
-            // Detect moving things nearby (pawns, projectiles)
+            // Detect nearby moving pawns.
             float motionSignal = 0f;
             var nearbyPawns = pawn.Map.mapPawns.AllPawnsSpawned;
             for (int i = 0; i < nearbyPawns.Count; i++)
@@ -203,7 +281,7 @@ namespace FruitFlyPawn.Neural
                 float dist = pawn.Position.DistanceTo(other.Position);
                 if (dist < 15f && other.pather != null && other.pather.Moving)
                 {
-                    motionSignal += (1.0f - dist / 15f) * 0.5f;
+                    motionSignal += (1f - dist / 15f) * 0.5f * Visibility(pawn, other.Position);
                 }
             }
 

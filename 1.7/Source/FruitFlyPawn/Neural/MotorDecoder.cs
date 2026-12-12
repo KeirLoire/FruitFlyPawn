@@ -17,7 +17,8 @@ namespace FruitFlyPawn.Neural
         Attack = 5,
         Groom = 6,
         Drink = 7,
-        UseToilet = 8
+        UseToilet = 8,
+        SeekLight = 9
     }
 
     /// <summary>
@@ -97,6 +98,8 @@ namespace FruitFlyPawn.Neural
                 ChannelActivations[MotorChannel.Drink] = 0f;
             if (encoder.BladderDrive <= 0f)
                 ChannelActivations[MotorChannel.UseToilet] = 0f;
+            if (!encoder.LightTarget.IsValid)
+                ChannelActivations[MotorChannel.SeekLight] = 0f;
 
             // Transfer targeting info from encoder
             ThreatSource = encoder.EscapeSource;
@@ -186,6 +189,13 @@ namespace FruitFlyPawn.Neural
                 bestActivation = toiletActivation;
                 bestAction = FlyAction.UseToilet;
                 bestHeading = 0f;
+            }
+
+            // A brighter cell is only a candidate. Its readout has to win.
+            if (ChannelActivations[MotorChannel.SeekLight] > bestActivation)
+            {
+                bestAction = FlyAction.SeekLight;
+                bestHeading = encoder.LightBearing;
             }
 
             // If nothing above threshold, default to grooming or wandering

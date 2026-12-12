@@ -33,7 +33,9 @@ namespace FruitFlyPawn.Neural
         Mechanosensory = 5,     // Touch/vibration
         Nociceptor = 6,         // Pain/damage
         Thirst = 7,             // Optional Dubs Bad Hygiene inputs
-        Bladder = 8
+        Bladder = 8,
+        AmbientLight = 9,       // Brightness at the pawn
+        LightContrast = 10      // Positive brightness difference nearby
     }
 
     /// <summary>
@@ -49,7 +51,8 @@ namespace FruitFlyPawn.Neural
         Attack = 5,
         Groom = 6,
         Drink = 7,
-        UseToilet = 8
+        UseToilet = 8,
+        SeekLight = 9
     }
 
     public static class NeuralConstants

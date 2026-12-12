@@ -100,6 +100,8 @@ namespace FruitFlyPawn.Neural
             SensoryChannel? input = type switch
             {
                 "LC4" or "LPLC2" => SensoryChannel.VisualLooming,
+                "R1-R6" => SensoryChannel.AmbientLight,
+                "LC10a" => SensoryChannel.LightContrast,
                 "T4a" or "T4b" or "T4c" or "T4d" or "T5a" or "T5b" or "T5c" or "T5d" => SensoryChannel.VisualMotion,
                 "ORN_DM1" or "ORN_DM2" or "ORN_VA2" => SensoryChannel.OlfactoryFood,
                 "ORN_DA2" or "ORN_DL5" => SensoryChannel.OlfactoryDanger,
@@ -127,6 +129,7 @@ namespace FruitFlyPawn.Neural
                 "DNg07" => MotorChannel.Groom,
                 "VP4_vPN" => MotorChannel.Drink,
                 "IN09A032" => MotorChannel.UseToilet,
+                "AOTU014" => MotorChannel.SeekLight,
                 _ => null
             };
             if (!output.HasValue)

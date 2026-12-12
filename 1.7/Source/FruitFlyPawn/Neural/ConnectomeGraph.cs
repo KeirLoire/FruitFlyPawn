@@ -84,11 +84,11 @@ namespace FruitFlyPawn.Neural
                 }
             }
 
-            // Reserve two cells in each layer for optional inputs and
-            // outputs. These were unassigned in the 668-cell network.
+            // Keep the original seven groups broad. The additional senses
+            // and actions each use one cell within the same neuron budget.
             int motorStart = sensoryCount + interCount;
-            MapSyntheticLayer(graph.SensoryNeurons, 0, sensoryCount);
-            MapSyntheticLayer(graph.MotorNeurons, motorStart, motorCount);
+            MapSyntheticLayer(graph.SensoryNeurons, 0, sensoryCount, (int)SensoryChannel.Thirst);
+            MapSyntheticLayer(graph.MotorNeurons, motorStart, motorCount, (int)MotorChannel.Drink);
 
             // Build adjacency lists, then convert to CSR
             // Create a small-world connectivity pattern:
@@ -161,16 +161,16 @@ namespace FruitFlyPawn.Neural
                 }
             }
 
-            // Each optional sensory cell still has to spike and excite a
-            // distinct readout. Neither connection exists in the MaleCNS loader.
-            void LinkNeed(SensoryChannel input, MotorChannel output)
+            // Single-cell pathways for the standalone network only.
+            void LinkResponse(SensoryChannel input, MotorChannel output)
             {
                 foreach (int sensory in graph.SensoryNeurons[input])
                     foreach (int motor in graph.MotorNeurons[output])
                         adjacencyLists[sensory].Add((motor, 16f));
             }
-            LinkNeed(SensoryChannel.Thirst, MotorChannel.Drink);
-            LinkNeed(SensoryChannel.Bladder, MotorChannel.UseToilet);
+            LinkResponse(SensoryChannel.Thirst, MotorChannel.Drink);
+            LinkResponse(SensoryChannel.Bladder, MotorChannel.UseToilet);
+            LinkResponse(SensoryChannel.LightContrast, MotorChannel.SeekLight);
 
             // Convert adjacency lists to CSR
             int totalSynapses = 0;
@@ -199,16 +199,19 @@ namespace FruitFlyPawn.Neural
             return graph;
         }
 
-        private static void MapSyntheticLayer<T>(Dictionary<T, List<int>> groups, int start, int count)
+        private static void MapSyntheticLayer<T>(Dictionary<T, List<int>> groups, int start, int count, int regularGroups)
             where T : struct, Enum
         {
             var channels = Enum.GetValues<T>();
-            int regularGroups = channels.Length - 2;
-            int width = Math.Max(1, (count - 2) / regularGroups);
+            int available = Math.Max(regularGroups, count - (channels.Length - regularGroups));
+            int width = available / regularGroups;
+            int extra = available % regularGroups;
             int next = start;
             for (int i = 0; i < channels.Length; i++)
             {
                 int size = i < regularGroups ? width : 1;
+                if (i < extra)
+                    size++;
                 var cells = new List<int>(size);
                 for (int j = 0; j < size && next < start + count; j++)
                     cells.Add(next++);

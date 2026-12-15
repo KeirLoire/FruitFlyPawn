@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 2020 1720" width="2020" height="1720" role="img"><title>FruitFlyPawn — How the pawn decides</title><desc>Hunger, fatigue, pain and sensory cues feed a spiking neural network. A humanlike RimWorld pawn appears under a magnified map of the optional MaleCNS fruit fly brain. Escape competes with every other action at the same threshold. The pawn breaks exact ties at random. The pawn can walk, turn, forage, flee, attack, seek light or a better temperature, sleep or groom. Recruited pawns also respond to comfort, beauty and indoor or outdoor needs, plus thirst and bladder pressure when enabled by Dubs Bad Hygiene.</desc><metadata>FruitFlyPawn preview and logo © KeirLoire. Original files embedded from About/Preview.png and Textures/About/FruitFlyPawn_Logo.png.
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 2020 1720" width="2020" height="1720" role="img"><title>FruitFlyPawn — How the pawn decides</title><desc>Hunger, fatigue, pain and sensory cues feed a spiking neural network. A humanlike RimWorld pawn appears under a magnified map of the optional MaleCNS fruit fly brain. Escape competes with every other action at the same threshold. The pawn breaks exact ties at random. Protect your fruit fly! It sometimes forgets to escape. Recruits cannot be drafted and do not take orders. The pawn can walk, turn, forage, flee, attack, seek light or a better temperature, sleep or groom. Recruited pawns also respond to comfort, beauty and indoor or outdoor needs, plus thirst and bladder pressure when enabled by Dubs Bad Hygiene.</desc><metadata>FruitFlyPawn preview and logo © KeirLoire. Original files embedded from About/Preview.png and Textures/About/FruitFlyPawn_Logo.png.
 Male CNS Connectome Project v1.0 (FlyEM at HHMI Janelia, University of Cambridge, MRC Laboratory of Molecular Biology, Google Research), https://male-cns.janelia.org/download/ — CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ . Original projection of 124,634 traced cell-body positions from body-annotations-male-cns-v1.0-minconf-0.5.feather with somaLocation z below 48,000. Color groups ol_intrinsic, ol_sensory, visual_projection, visual_projection_tbc and visual_centrifugal in teal and remaining cells in orange. This illustration shows positions, not the simulation state.
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
@@ -534,15 +534,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <g id="decision">
 <rect x="0" y="1194" width="2020" height="158" rx="0" fill="#103F40" stroke="none" stroke-width="0"/>
 <path d="M65 1274H88L98 1250L112 1303L128 1235L140 1274H159" fill="none" stroke="#A8E3B1" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
-<text x="191" y="1260" font-family="Inter SemiBold, Inter, Arial, sans-serif" font-weight="600" font-size="32" text-anchor="start" fill="#FAF9F0">Escape competes with every other action. The strongest eligible signal above 0.3 wins.</text>
+<text x="191" y="1260" font-family="Inter SemiBold, Inter, Arial, sans-serif" font-weight="600" font-size="30" text-anchor="start" fill="#FAF9F0">Escape competes with every other action. The strongest eligible signal above 0.3 wins.</text>
 <text x="191" y="1311" font-family="Inter Medium, Inter, Arial, sans-serif" font-weight="500" font-size="28" text-anchor="start" fill="#D5ECE5">The pawn breaks exact ties at random. If no signal clears the threshold, it grooms or wanders.</text>
+<g id="protect-your-fruit-fly">
+<path d="M1500 1222V1324" stroke="#64918B" stroke-width="2" />
+<path d="M1568 1228Q1575 1234 1586 1235V1243Q1586 1257 1568 1266Q1550 1257 1550 1243V1235Q1561 1234 1568 1228Z" fill="#FFD470" stroke="#FFE2A0" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M1568 1238V1248" stroke="#103F40" stroke-width="4" stroke-linecap="round" />
+<circle cx="1568" cy="1255" r="2.3" fill="#103F40"/>
+<text x="1600" y="1260" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="32" text-anchor="start" fill="#FFD470">Protect your fruit fly!</text>
+<text x="1548" y="1311" font-family="Inter Medium, Inter, Arial, sans-serif" font-weight="500" font-size="27" text-anchor="start" fill="#FAF9F0">It sometimes forgets to escape.</text>
+</g>
 </g>
 <g id="recruited">
 <rect x="0" y="1352" width="2020" height="284" rx="0" fill="#EAF1E3" stroke="none" stroke-width="0"/>
 <rect x="1350" y="1352" width="670" height="284" rx="0" fill="#DEEEF0" stroke="none" stroke-width="0"/>
 <path d="M1350 1352L1350 1636" fill="none" stroke="#B9D3CA" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
 <text x="63" y="1422" font-family="Barlow Condensed, Impact, Arial, sans-serif" font-weight="700" font-size="48" text-anchor="start" fill="#106957">After recruitment</text>
-<text x="431" y="1420" font-family="Inter Medium, Inter, Arial, sans-serif" font-weight="500" font-size="25" text-anchor="start" fill="#465C60">Only active needs send signals to the brain.</text>
+<text x="431" y="1420" font-family="Inter Medium, Inter, Arial, sans-serif" font-weight="500" font-size="25" text-anchor="start" fill="#465C60">You can't draft this pawn or give it orders. Its brain decides.</text>
 <text x="1403" y="1422" font-family="Barlow Condensed, Impact, Arial, sans-serif" font-weight="700" font-size="48" text-anchor="start" fill="#0F6680">Dubs Bad Hygiene</text>
 <text x="1954" y="1419" font-family="Inter, Arial, Arial, sans-serif" font-weight="700" font-size="19" text-anchor="end" fill="#0F6680" letter-spacing="2.3">OPTIONAL</text>
 <path d="M64 1445L1293 1445" fill="none" stroke="#B8CDB3" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />

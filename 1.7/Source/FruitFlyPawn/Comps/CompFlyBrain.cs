@@ -111,7 +111,8 @@ namespace FruitFlyPawn
                 return null;
 
             string source = connectome.IsMaleCns ? "MaleCNS v1.0" : "Synthetic";
-            return $"Neural state: {decoder.CurrentAction} ({source})";
+            string state = $"Neural state: {decoder.CurrentAction} ({source})";
+            return parent is Pawn { IsFreeColonist: true } ? $"{state}\n{FlyOrders.Refusal}" : state;
         }
     }
 }

@@ -8,7 +8,9 @@
 
 ## About
 
-A wild humanoid pawn uses a spiking neural network to decide when to move, forage, flee, groom, or sleep. It keeps that network after recruitment.
+A wild humanoid pawn uses a spiking neural network to decide when to move, forage, flee, groom, or sleep.
+
+**Fruit fly pawns don't take player orders, even after recruitment.** You can't draft them or assign jobs by right-clicking. Their brain still chooses what to do. Protect them in dangerous situations because they sometimes forget to escape.
 
 Spawn `FruitFly_ConnectomeKind` with **Development mode → Debug actions → Spawn pawn**. Select the pawn and check **Neural state** for its current action and network.
 
@@ -28,7 +30,7 @@ The three downloads total about 1.11 GB. The first load builds a shared graph an
 
 ## What drives the pawn
 
-![Hunger, fatigue, pain and environmental cues feed the fruit fly brain. The pawn can move, forage, flee, attack, groom, sleep or seek light and a more comfortable temperature. Recruits can also respond to place and hygiene needs.](https://github.com/KeirLoire/FruitFlyPawn/blob/master/Docs/FruitFlyPawn.png)
+![Hunger, fatigue, pain and environmental cues feed the fruit fly brain. The pawn can move, forage, flee, attack, groom, sleep or seek light and a more comfortable temperature. Protect your fruit fly because it sometimes forgets to escape. Recruits can also respond to place and hygiene needs.](https://github.com/KeirLoire/FruitFlyPawn/blob/master/Docs/FruitFlyPawn.png)
 
 In both networks, `Flee` competes with every other action. The pawn chooses the eligible action with the highest average spike rate above 0.3. RimWorld breaks exact ties at random. If no action clears the threshold, the pawn grooms or wanders.
 
@@ -59,6 +61,8 @@ As Rest falls, darkness makes the pawn more likely to choose `Sleep`. A tired pa
 RimWorld finds a bed or a spot on the ground and handles recovery and waking. A lamp switching on does not automatically wake the pawn. RimWorld can still make an exhausted pawn collapse.
 
 ### After recruitment
+
+If you try to give a recruit an order, RimWorld displays “Fruit fly pawns don't take orders.” Other selected colonists can still follow the order. Events and other mods can start jobs directly outside the player order system.
 
 Recruits can choose a place to spend time when they have one of these needs. The pawn checks nearby spots within 12 cells and reserves the destination if the action wins. It stays for up to 600 ticks while RimWorld updates the need from the actual surroundings.
 

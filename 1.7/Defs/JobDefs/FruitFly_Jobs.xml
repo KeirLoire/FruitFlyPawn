@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <Defs>
     <JobDef>
+        <defName>FlyIdle</defName>
+        <driverClass>FruitFlyPawn.JobDriver_FlyRest</driverClass>
+        <reportString>waiting.</reportString>
+        <casualInterruptible>true</casualInterruptible>
+        <allowOpportunisticPrefix>false</allowOpportunisticPrefix>
+    </JobDef>
+
+    <JobDef>
         <defName>FlyMove</defName>
         <driverClass>FruitFlyPawn.JobDriver_FlyMove</driverClass>
         <reportString>moving (connectome-driven).</reportString>

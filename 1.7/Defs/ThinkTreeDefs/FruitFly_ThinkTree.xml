@@ -35,11 +35,8 @@
                 <!-- Primary: Connectome-driven behavior selection -->
                 <li Class="FruitFlyPawn.JobGiver_FruitFlyPawn" />
 
-                <!-- Fallback: Basic wander if connectome yields nothing -->
-                <li Class="Verse.AI.JobGiver_WanderAnywhere">
-                    <wanderRadius>5</wanderRadius>
-                    <locomotionUrgency>Walk</locomotionUrgency>
-                </li>
+                <!-- Wait in place until a neural choice yields a valid job. -->
+                <li Class="FruitFlyPawn.JobGiver_FlyIdle" />
             </subNodes>
         </thinkRoot>
     </ThinkTreeDef>
@@ -49,7 +46,7 @@
         <defName>FruitFlyConstant</defName>
         <thinkRoot Class="ThinkNode_Priority">
             <subNodes>
-                <!-- Emergency escape from immediate threats -->
+                <!-- Only a sprint selected by the brain can interrupt a job. -->
                 <li Class="FruitFlyPawn.ThinkNode_FlyEmergency" />
             </subNodes>
         </thinkRoot>

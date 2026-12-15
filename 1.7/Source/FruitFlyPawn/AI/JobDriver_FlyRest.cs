@@ -5,9 +5,8 @@ using Verse.AI;
 namespace FruitFlyPawn
 {
     /// <summary>
-    /// Rest/grooming behavior. When motor neuron activity is low,
-    /// the fly enters an idle state, mimicking Drosophila's natural
-    /// grooming and resting behaviors.
+    /// Wait in place without turning or initiating combat. Grooming has a job
+    /// expiry, while an idle pawn waits until the brain selects a valid job.
     /// </summary>
     public class JobDriver_FlyRest : JobDriver
     {
@@ -18,17 +17,9 @@ namespace FruitFlyPawn
 
         protected override IEnumerable<Toil> MakeNewToils()
         {
-            Toil restToil = ToilMaker.MakeToil("FlyRest");
-            restToil.defaultCompleteMode = ToilCompleteMode.Delay;
-            restToil.defaultDuration = Rand.Range(120, 300);
-            restToil.tickAction = delegate
-            {
-                // Occasional random rotation (grooming/looking around)
-                if (pawn.IsHashIntervalTick(90))
-                {
-                    pawn.Rotation = Rot4.Random;
-                }
-            };
+            var restToil = ToilMaker.MakeToil("FlyRest");
+            restToil.initAction = () => pawn.pather.StopDead();
+            restToil.defaultCompleteMode = ToilCompleteMode.Never;
             yield return restToil;
         }
     }

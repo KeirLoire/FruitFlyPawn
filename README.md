@@ -10,7 +10,7 @@
 
 A wild humanoid pawn uses a spiking neural network to decide when to move, forage, flee, groom, or sleep.
 
-**Fruit fly pawns don't take player orders, even after recruitment.** You can't draft them or assign jobs by right-clicking. Their brain still chooses what to do. Protect them in dangerous situations because they sometimes forget to escape.
+**Fruit fly pawns don't take player orders, even after recruitment.** You can't draft them or assign jobs by right-clicking. Their brain still chooses what to do. If you want to keep your fruit fly pawn, protect it. It sometimes forgets to escape.
 
 Spawn `FruitFly_ConnectomeKind` with **Development mode → Debug actions → Spawn pawn**. Select the pawn and check **Neural state** for its current action and network.
 
@@ -30,15 +30,17 @@ The three downloads total about 1.11 GB. The first load builds a shared graph an
 
 ## What drives the pawn
 
-![Hunger, fatigue, pain and environmental cues feed the fruit fly brain. The pawn can move, forage, flee, attack, groom, sleep or seek light and a more comfortable temperature. Protect your fruit fly because it sometimes forgets to escape. Recruits can also respond to place and hygiene needs.](https://github.com/KeirLoire/FruitFlyPawn/blob/master/Docs/FruitFlyPawn.png)
+![Hunger, fatigue, pain and environmental cues feed the fruit fly brain. The pawn can move, forage, flee, attack, groom, sleep or seek light and a more comfortable temperature. If you want to keep your fruit fly pawn, protect it. It sometimes forgets to escape. Recruits can also respond to place and hygiene needs.](https://github.com/KeirLoire/FruitFlyPawn/blob/master/Docs/FruitFlyPawn.png)
 
-In both networks, `Flee` competes with every other action. The pawn chooses the eligible action with the highest average spike rate above 0.3. RimWorld breaks exact ties at random. If no action clears the threshold, the pawn grooms or wanders.
+In both networks, `Flee` competes with every other action. Every 10 ticks, the pawn chooses the eligible action with the highest average spike rate above 0.3. RimWorld breaks exact ties at random. If nothing wins, the pawn continues its current job or waits in place. Grooming and walking each need a winning signal.
+
+The first walk follows the direction the pawn is facing. Left and right signals steer it, and moving forward keeps the last heading. If the destination is blocked, the pawn tries a shorter move in the same direction.
 
 Hunger sends its own signal even when there is no food nearby. It also strengthens the scent of food. To eat, the pawn needs room for nutrition, a reachable food source and a winning `Forage` action. Low Rest makes the pawn less sensitive to movement. Grooming is a short pause while awake.
 
 FruitFlyPawn has no Recreation need. RimWorld keeps the Mood tracker for humanlike thoughts, ideology and colony history. The neural network ignores Mood, and low Mood cannot trigger a mental break in either wild or recruited fruit fly pawns. Traits and events can still cause mental states independently. A low need bar alone never orders a voluntary job, so the pawn can neglect a need.
 
-Ongoing pain stimulates the pain channel and heightens sensitivity to danger. A fresh injury briefly adds a danger signal. If the network selects flight, the pawn can interrupt its current job and sprint away from the source. Some injuries produce no escape response.
+Ongoing pain stimulates the pain channel and heightens sensitivity to danger. A fresh injury briefly adds a danger signal. A winning escape can interrupt the current job in the same decision cycle, even if it wins only once. Some injuries produce no escape response. A visible threat can stimulate escape even when the pawn cannot reach it. Only a reachable target lets `Attack` compete.
 
 ### Light and vision
 
@@ -52,7 +54,7 @@ The pawn uses its own RimWorld comfort range, including clothing. Above that ran
 
 For thermotaxis, the pawn looks up to 12 cells away for the nearest reachable comfortable spot. If none is available, it favors the spot that brings it closest to comfort without crossing into the opposite extreme. The pawn checks the destination again before moving.
 
-Outside the safe range, an available route to relief also stimulates the escape circuit. If the network selects thermal movement or a thermal `Flee`, the pawn can interrupt its job and sprint to that spot. A nearby threat, fire or fresh injury keeps its own escape direction. Without a better spot, temperature alone cannot trigger a blind sprint.
+Outside the safe range, an available route to relief also stimulates the escape circuit. The strongest alarm from temperature, a nearby threat, fire or a fresh injury determines the escape direction. If the network selects thermal movement or a thermal `Flee`, the pawn can interrupt its job and sprint to that spot. Without a better spot, temperature alone cannot trigger a blind sprint.
 
 ### Sleep
 

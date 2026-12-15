@@ -1,4 +1,3 @@
-using System;
 using FruitFlyPawn.Neural;
 using RimWorld;
 using Verse;
@@ -14,10 +13,12 @@ namespace FruitFlyPawn
     {
         private const int EscapeDistance = 15;
 
-        protected override Job TryGiveJob(Pawn pawn)
+        protected override Job TryGiveJob(Pawn pawn) => TryMakeSprint(pawn, pawn.TryGetComp<CompFlyBrain>());
+
+        internal static Job TryMakeSprint(Pawn pawn, CompFlyBrain brain)
         {
-            var brain = pawn.TryGetComp<CompFlyBrain>();
-            if (brain?.Decoder == null || !pawn.Spawned || pawn.DeadOrDowned)
+            if (brain?.Decoder == null || !pawn.Spawned || pawn.DeadOrDowned
+                || pawn.InMentalState || pawn.CurJob?.playerForced == true)
                 return null;
             var action = brain.Decoder.CurrentAction;
             bool seekingRelief = action is FlyAction.SeekCooler or FlyAction.SeekWarmer;
@@ -44,19 +45,10 @@ namespace FruitFlyPawn
             Job job = hasSource ? FleeUtility.FleeJob(pawn, source, EscapeDistance) : null;
             if (job == null)
             {
-                // A hit can come from a vanished source or have no instigator.
-                // Use the impact direction when available, otherwise pick a heading.
-                float angle = brain.Encoder.EscapeHeading ?? Rand.Range(0f, 2f * MathF.PI);
-                var step = new IntVec3((int)(MathF.Cos(angle) * EscapeDistance), 0,
-                    (int)(MathF.Sin(angle) * EscapeDistance));
-                var target = (pawn.Position + step).ClampInsideMap(pawn.Map);
-
-                bool CanEscapeTo(IntVec3 cell) =>
-                    cell != pawn.Position && cell.Standable(pawn.Map)
-                    && (!hasSource || cell.DistanceToSquared(source.Position) > pawn.Position.DistanceToSquared(source.Position))
-                    && pawn.CanReach(cell, PathEndMode.OnCell, Danger.Some);
-
-                if (!CanEscapeTo(target) && !CellFinder.TryFindRandomCellNear(target, pawn.Map, 8, CanEscapeTo, out target))
+                // With no path from RimWorld, follow the decoded escape bearing.
+                var target = JobGiver_FruitFlyPawn.FindCellAhead(pawn, brain.Decoder.HeadingAngle,
+                    EscapeDistance, hasSource ? source : null);
+                if (!target.IsValid)
                     return null;
 
                 job = JobMaker.MakeJob(FlyDefOf.FlyFlee, target);

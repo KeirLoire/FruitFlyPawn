@@ -6,6 +6,12 @@ using Verse.AI;
 
 namespace FruitFlyPawn
 {
+    // Vanilla Wait can initiate combat. Use a passive job when no action is available.
+    public class JobGiver_FlyIdle : ThinkNode_JobGiver
+    {
+        protected override Job TryGiveJob(Pawn pawn) => JobMaker.MakeJob(FlyDefOf.FlyIdle);
+    }
+
     /// <summary>
     /// Primary AI decision node for the fruit fly pawn.
     /// Reads the CompFlyBrain's motor decoder output and translates
@@ -42,8 +48,7 @@ namespace FruitFlyPawn
                         ? MakeMoveJob(brain.Encoder.ThermalTarget) : null;
 
                 case FlyAction.SeekLight:
-                    // Use the exact sampled cell, including a due-east target
-                    // whose bearing would otherwise be treated as random.
+                    // Use the exact sampled cell.
                     if (!brain.Encoder.LightTargetStillValid(pawn)
                         || !pawn.CanReach(brain.Encoder.LightTarget, PathEndMode.OnCell, Danger.None))
                         return null;
@@ -51,7 +56,8 @@ namespace FruitFlyPawn
 
                 case FlyAction.MoveForward:
                 case FlyAction.TurnAndMove:
-                    return TryMakeMoveJob(pawn, brain);
+                    var cell = FindCellAhead(pawn, brain.Decoder.HeadingAngle, MOVE_DISTANCE);
+                    return cell.IsValid ? MakeMoveJob(cell) : null;
 
                 case FlyAction.Groom:
                     return MakeGroomJob(pawn);
@@ -61,33 +67,23 @@ namespace FruitFlyPawn
             }
         }
 
-        private Job TryMakeMoveJob(Pawn pawn, CompFlyBrain brain)
+        internal static IntVec3 FindCellAhead(Pawn pawn, float heading, int distance, Thing avoid = null)
         {
-            // Convert heading angle to a target cell
-            float heading = brain.Decoder.HeadingAngle;
-            if (heading == 0f)
+            // Shorten a blocked move along the chosen bearing. Zero is due east.
+            float dx = MathF.Cos(heading);
+            float dz = MathF.Sin(heading);
+            for (int i = distance; i > 0; i--)
             {
-                // Random heading when no specific direction
-                heading = Rand.Range(0f, (float)Math.PI * 2f);
+                var cell = pawn.Position + new IntVec3((int)MathF.Round(dx * i), 0, (int)MathF.Round(dz * i));
+                if (!cell.InBounds(pawn.Map) || !cell.Standable(pawn.Map)
+                    || cell.IsForbidden(pawn) || cell.ContainsStaticFire(pawn.Map))
+                    continue;
+                if (avoid != null && cell.DistanceToSquared(avoid.Position) <= pawn.Position.DistanceToSquared(avoid.Position))
+                    continue;
+                if (pawn.CanReach(cell, PathEndMode.OnCell, Danger.Some))
+                    return cell;
             }
-
-            int dx = (int)(Math.Cos(heading) * MOVE_DISTANCE);
-            int dz = (int)(Math.Sin(heading) * MOVE_DISTANCE);
-            IntVec3 targetCell = pawn.Position + new IntVec3(dx, 0, dz);
-
-            // Clamp to map bounds and find walkable cell
-            targetCell = targetCell.ClampInsideMap(pawn.Map);
-            if (!targetCell.Standable(pawn.Map) || !pawn.CanReach(targetCell, PathEndMode.OnCell, Danger.Some))
-            {
-                // Try to find a nearby walkable cell
-                if (!CellFinder.TryFindRandomCellNear(pawn.Position, pawn.Map, MOVE_DISTANCE,
-                    c => c.Standable(pawn.Map) && pawn.CanReach(c, PathEndMode.OnCell, Danger.Some), out targetCell))
-                {
-                    return null;
-                }
-            }
-
-            return MakeMoveJob(targetCell);
+            return IntVec3.Invalid;
         }
 
         private static Job MakeMoveJob(IntVec3 targetCell)
@@ -134,7 +130,7 @@ namespace FruitFlyPawn
         private Job TryMakeAttackJob(Pawn pawn, CompFlyBrain brain)
         {
             Thing target = brain.Decoder.AttackTarget;
-            if (target != null && !target.Destroyed && pawn.CanReach(target, PathEndMode.Touch, Danger.Deadly))
+            if (SensoryEncoder.CanAttack(pawn, target) && pawn.HostileTo(target))
             {
                 Job job = JobMaker.MakeJob(FlyDefOf.FlyAttack, target);
                 job.maxNumMeleeAttacks = 3;

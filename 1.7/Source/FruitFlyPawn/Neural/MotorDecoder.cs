@@ -40,6 +40,7 @@ namespace FruitFlyPawn.Neural
     {
         private readonly List<(FlyAction action, float heading)> leaders = new();
         private bool lastAlarmWasThermal;
+        private float? walkingHeading;
 
         /// <summary>
         /// The currently dominant action determined by motor neuron activity.
@@ -102,8 +103,9 @@ namespace FruitFlyPawn.Neural
                 }
             }
 
-            // Suppress residual spikes once a need is satisfied or removed.
-            // An active need permits competition, never an automatic job.
+            // Only actions with the necessary targets and drives can compete.
+            if (encoder.NearestThreat == null)
+                ChannelActivations[MotorChannel.Attack] = 0f;
             if (encoder.Hunger <= 0f || encoder.NearestFood == null)
                 ChannelActivations[MotorChannel.Forage] = 0f;
             if (encoder.ThirstDrive <= 0f)
@@ -154,16 +156,19 @@ namespace FruitFlyPawn.Neural
                 leaders.Add((action, heading));
             }
 
-            Consider(MotorChannel.GiantFiber, FlyAction.Flee, encoder.EscapeHeading ?? 0f);
+            // Bearings are measured counterclockwise from east. Targeted actions
+            // have their own bearings and must not overwrite the last walking turn.
+            float forward = walkingHeading ?? encoder.FacingAngle;
+            Consider(MotorChannel.GiantFiber, FlyAction.Flee, encoder.EscapeHeading ?? forward);
             Consider(MotorChannel.Attack, FlyAction.Attack, encoder.ThreatBearing);
             Consider(MotorChannel.Forage, FlyAction.Forage, encoder.FoodBearing);
-            Consider(MotorChannel.ForwardWalk, FlyAction.MoveForward);
+            Consider(MotorChannel.ForwardWalk, FlyAction.MoveForward, forward);
 
             // The two turn channels contribute one action, with a signed heading.
             float left = ChannelActivations[MotorChannel.TurnLeft];
             float right = ChannelActivations[MotorChannel.TurnRight];
             Consider(left > right ? MotorChannel.TurnLeft : MotorChannel.TurnRight,
-                FlyAction.TurnAndMove, HeadingAngle + (right - left) * MathF.PI * 0.5f);
+                FlyAction.TurnAndMove, MathF.IEEERemainder(forward + (left - right) * MathF.PI * 0.5f, MathF.Tau));
 
             Consider(MotorChannel.Groom, FlyAction.Groom);
             Consider(MotorChannel.Drink, FlyAction.Drink);
@@ -180,15 +185,13 @@ namespace FruitFlyPawn.Neural
                 // Only exact ties use the game's RNG so the first channel has no advantage.
                 int winner = leaders.Count == 1 ? 0 : Rand.Range(0, leaders.Count);
                 (CurrentAction, HeadingAngle) = leaders[winner];
+                if (CurrentAction is FlyAction.MoveForward or FlyAction.TurnAndMove)
+                    walkingHeading = HeadingAngle;
                 return;
             }
 
-            float totalActivity = 0f;
-            foreach (float activation in ChannelActivations.Values)
-                totalActivity += activation;
-
-            CurrentAction = totalActivity < 0.1f ? FlyAction.Groom : FlyAction.MoveForward;
-            HeadingAngle = 0f;
+            CurrentAction = FlyAction.None;
+            HeadingAngle = forward;
         }
 
         /// <summary>

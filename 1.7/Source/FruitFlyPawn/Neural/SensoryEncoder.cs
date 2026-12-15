@@ -41,6 +41,7 @@ namespace FruitFlyPawn.Neural
         internal float BladderDrive { get; private set; }
         internal float SleepPressure { get; private set; }
 
+        internal float FacingAngle { get; private set; }
         public float AmbientLight { get; private set; }
         public IntVec3 LightTarget { get; private set; } = IntVec3.Invalid;
         internal float LightBearing { get; private set; }
@@ -103,6 +104,8 @@ namespace FruitFlyPawn.Neural
                 return;
             }
 
+            var facing = pawn.Rotation.FacingCell;
+            FacingAngle = MathF.Atan2(facing.z, facing.x);
             EncodeLight(pawn, simulator, graph);
             ReadBodyState(pawn);
             if (Hunger > 0f)
@@ -253,17 +256,22 @@ namespace FruitFlyPawn.Neural
                 EscapeSource = source;
                 EscapeHeading = MathF.Atan2(pawn.Position.z - source.Position.z, pawn.Position.x - source.Position.x);
             }
-            else if (heading.HasValue)
+            else
             {
                 EscapeSource = null;
                 EscapeHeading = heading;
             }
         }
 
+        internal static bool CanAttack(Pawn pawn, Thing target) =>
+            target is IAttackTarget attackTarget && target != pawn && target.Spawned
+            && target.Map == pawn.Map && target is not Pawn { DeadOrDowned: true }
+            && !attackTarget.ThreatDisabled(pawn)
+            && pawn.CanReach(target, PathEndMode.Touch, Danger.Deadly);
+
         private void EncodeThreatProximity(Pawn pawn)
         {
-            // Keep the nearest visible attack target. A brighter threat farther
-            // away can still provide the stronger escape stimulus.
+            // Even an unreachable threat can stimulate escape.
             float nearestDist = MAX_THREAT_DISTANCE;
 
             List<IAttackTarget> threats = pawn.Map.attackTargetsCache.GetPotentialTargetsFor(pawn);
@@ -281,7 +289,7 @@ namespace FruitFlyPawn.Neural
                     continue;
 
                 SenseDanger(pawn, (1f - dist / MAX_THREAT_DISTANCE) * visibility, threat);
-                if (dist < nearestDist)
+                if (dist < nearestDist && CanAttack(pawn, threat))
                 {
                     nearestDist = dist;
                     NearestThreat = threat;
@@ -402,8 +410,8 @@ namespace FruitFlyPawn.Neural
                 return;
 
             ThermalBearing = MathF.Atan2(ThermalTarget.z - pawn.Position.z, ThermalTarget.x - pawn.Position.x);
-            // A threat, fire or fresh injury keeps its own escape direction.
-            if (Temperature.Alarm > 0f && !HasDanger)
+            // Use the strongest alarm for the shared escape input and direction.
+            if (Temperature.Alarm > dangerSignal)
             {
                 ThermalEscape = true;
                 SenseDanger(pawn, Temperature.Alarm, null, ThermalBearing);

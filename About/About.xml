@@ -4,7 +4,7 @@
   <author>KeirLoire</author>
   <packageId>KeirLoire.FruitFlyPawn</packageId>
   <modIconPath IgnoreIfNoMatchingField="True">About/FruitFlyPawn_Logo</modIconPath>
-  <modVersion>1.0.12</modVersion>
+  <modVersion>1.0.13</modVersion>
   <supportedVersions>
     <li>1.7</li>
   </supportedVersions>

@@ -2,6 +2,7 @@ using System;
 using FruitFlyPawn.Neural;
 using RimWorld;
 using Verse;
+using Verse.AI;
 
 namespace FruitFlyPawn
 {
@@ -87,11 +88,31 @@ namespace FruitFlyPawn
 
                 // Step 3: Decode motor outputs into action
                 decoder.Decode(simulator, connectome, encoder);
+                RespondToDecision(pawn);
             }
             catch (Exception ex)
             {
                 Log.ErrorOnce($"[FruitFlyPawn] Neural simulation error: {ex.Message}", parent.thingIDNumber ^ 0x4F4C5942);
             }
+        }
+
+        private void RespondToDecision(Pawn pawn)
+        {
+            if (decoder.CurrentAction == FlyAction.None || pawn.jobs?.curJob == null
+                || !pawn.Spawned || pawn.DeadOrDowned || pawn.InMentalState || pawn.CurJob.playerForced)
+                return;
+
+            if (pawn.CurJobDef == FlyDefOf.FlyIdle)
+            {
+                pawn.jobs.CheckForJobOverride();
+                return;
+            }
+
+            // A winning sprint may last just one decision, shorter than the
+            // constant tree's polling interval. Never cancel work for a failed job.
+            Job sprint = ThinkNode_FlyEmergency.TryMakeSprint(pawn, this);
+            if (sprint != null)
+                pawn.jobs.StartJob(sprint, JobCondition.InterruptForced);
         }
 
         public override void PostPostApplyDamage(DamageInfo dinfo, float totalDamageDealt)
@@ -111,7 +132,8 @@ namespace FruitFlyPawn
                 return null;
 
             string source = connectome.IsMaleCns ? "MaleCNS v1.0" : "Synthetic";
-            string state = $"Neural state: {decoder.CurrentAction} ({source})";
+            string action = decoder.CurrentAction == FlyAction.None ? "No winner" : decoder.CurrentAction.ToString();
+            string state = $"Neural state: {action} ({source})";
             return parent is Pawn { IsFreeColonist: true } ? $"{state}\n{FlyOrders.Refusal}" : state;
         }
     }

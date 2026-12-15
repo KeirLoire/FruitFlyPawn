@@ -30,7 +30,9 @@ The three downloads total about 1.11 GB. The first load builds a shared graph an
 
 ![Hunger, fatigue, pain and environmental cues feed the fruit fly brain. The pawn can move, forage, flee, attack, groom, sleep or seek light and a more comfortable temperature. Recruits can also respond to place and hygiene needs.](https://github.com/KeirLoire/FruitFlyPawn/blob/master/Docs/FruitFlyPawn.png)
 
-Both networks let needs compete with other sensations. Hunger sends its own signal even when there is no food nearby. It also strengthens the scent of food. To eat, the pawn needs room for nutrition, a reachable food source and a winning `Forage` action. Low Rest makes the pawn less sensitive to movement. Grooming is a short pause while awake.
+In both networks, `Flee` competes with every other action. The pawn chooses the eligible action with the highest average spike rate above 0.3. RimWorld breaks exact ties at random. If no action clears the threshold, the pawn grooms or wanders.
+
+Hunger sends its own signal even when there is no food nearby. It also strengthens the scent of food. To eat, the pawn needs room for nutrition, a reachable food source and a winning `Forage` action. Low Rest makes the pawn less sensitive to movement. Grooming is a short pause while awake.
 
 FruitFlyPawn has no Recreation need. RimWorld keeps the Mood tracker for humanlike thoughts, ideology and colony history. The neural network ignores Mood, and low Mood cannot trigger a mental break in either wild or recruited fruit fly pawns. Traits and events can still cause mental states independently. A low need bar alone never orders a voluntary job, so the pawn can neglect a need.
 

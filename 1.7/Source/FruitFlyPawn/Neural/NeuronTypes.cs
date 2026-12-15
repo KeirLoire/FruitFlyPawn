@@ -90,8 +90,7 @@ namespace FruitFlyPawn.Neural
         public const int DEFAULT_TICKS_PER_DECISION = 10; // Game ticks between brain updates
         public const int DEFAULT_NEURON_COUNT = 668;     // DesktopFly subcircuit size
 
-        // Spike rate thresholds for motor decoding
+        // Shared spike rate threshold for motor decoding
         public const float MOTOR_ACTIVATION_THRESHOLD = 0.3f;   // Min spike rate to trigger action
-        public const float EMERGENCY_THRESHOLD = 0.8f;           // Giant Fiber emergency threshold
     }
 }

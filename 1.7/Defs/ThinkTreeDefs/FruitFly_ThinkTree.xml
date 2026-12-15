@@ -5,7 +5,7 @@
         <defName>FruitFlyMain</defName>
         <thinkRoot Class="ThinkNode_Priority">
             <subNodes>
-                <!-- Neural escape always gets the first chance to issue a job. -->
+                <!-- Sprint only if the decoder selected escape or urgent thermal movement. -->
                 <li Class="FruitFlyPawn.ThinkNode_FlyEmergency" />
 
                 <!-- Only the winning neural action can ask for a needs job. -->

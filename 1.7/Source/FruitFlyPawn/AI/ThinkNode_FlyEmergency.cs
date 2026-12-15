@@ -7,8 +7,8 @@ using Verse.AI;
 namespace FruitFlyPawn
 {
     /// <summary>
-    /// Both think trees use the same neural decision. The constant tree can
-    /// interrupt an ongoing job without waiting for a second spike threshold.
+    /// Execute a sprint selected by the brain. The constant tree can
+    /// interrupt an ongoing job only after the corresponding action wins.
     /// </summary>
     public class ThinkNode_FlyEmergency : ThinkNode_JobGiver
     {

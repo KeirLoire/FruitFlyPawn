@@ -38,6 +38,7 @@ namespace FruitFlyPawn.Neural
     /// </summary>
     public class MotorDecoder
     {
+        private readonly List<(FlyAction action, float heading)> leaders = new();
         private bool lastAlarmWasThermal;
 
         /// <summary>
@@ -136,130 +137,58 @@ namespace FruitFlyPawn.Neural
             FoodTarget = encoder.NearestFood;
             AttackTarget = encoder.NearestThreat; // Never attack solely because something caused damage.
 
-            // Priority 1: Giant Fiber emergency escape (highest priority, hardwired)
-            if (ChannelActivations[MotorChannel.GiantFiber] >= NeuralConstants.EMERGENCY_THRESHOLD)
+            // Every action, including escape, competes at the same threshold.
+            leaders.Clear();
+            float bestActivation = 0f;
+            void Consider(MotorChannel channel, FlyAction action, float heading = 0f)
             {
-                CurrentAction = FlyAction.Flee;
-                HeadingAngle = encoder.EscapeHeading ?? 0f;
+                float activation = ChannelActivations[channel];
+                if (activation <= NeuralConstants.MOTOR_ACTIVATION_THRESHOLD || activation < bestActivation)
+                    return;
+
+                if (activation > bestActivation)
+                {
+                    bestActivation = activation;
+                    leaders.Clear();
+                }
+                leaders.Add((action, heading));
+            }
+
+            Consider(MotorChannel.GiantFiber, FlyAction.Flee, encoder.EscapeHeading ?? 0f);
+            Consider(MotorChannel.Attack, FlyAction.Attack, encoder.ThreatBearing);
+            Consider(MotorChannel.Forage, FlyAction.Forage, encoder.FoodBearing);
+            Consider(MotorChannel.ForwardWalk, FlyAction.MoveForward);
+
+            // The two turn channels contribute one action, with a signed heading.
+            float left = ChannelActivations[MotorChannel.TurnLeft];
+            float right = ChannelActivations[MotorChannel.TurnRight];
+            Consider(left > right ? MotorChannel.TurnLeft : MotorChannel.TurnRight,
+                FlyAction.TurnAndMove, HeadingAngle + (right - left) * MathF.PI * 0.5f);
+
+            Consider(MotorChannel.Groom, FlyAction.Groom);
+            Consider(MotorChannel.Drink, FlyAction.Drink);
+            Consider(MotorChannel.UseToilet, FlyAction.UseToilet);
+            Consider(MotorChannel.Sleep, FlyAction.Sleep);
+            Consider(MotorChannel.SeekCooler, FlyAction.SeekCooler, encoder.ThermalBearing);
+            Consider(MotorChannel.SeekWarmer, FlyAction.SeekWarmer, encoder.ThermalBearing);
+            Consider(MotorChannel.SeekLight, FlyAction.SeekLight, encoder.LightBearing);
+            foreach (var place in encoder.Places)
+                Consider(place.Motor, place.Action, place.Bearing);
+
+            if (leaders.Count > 0)
+            {
+                // Only exact ties use the game's RNG so the first channel has no advantage.
+                int winner = leaders.Count == 1 ? 0 : Rand.Range(0, leaders.Count);
+                (CurrentAction, HeadingAngle) = leaders[winner];
                 return;
             }
 
-            // Priority 2: Winner-take-all among remaining motor channels
-            float bestActivation = NeuralConstants.MOTOR_ACTIVATION_THRESHOLD;
-            FlyAction bestAction = FlyAction.None;
-            float bestHeading = 0f;
+            float totalActivity = 0f;
+            foreach (float activation in ChannelActivations.Values)
+                totalActivity += activation;
 
-            // Check flee (sub-emergency, still above threshold)
-            float fleeActivation = ChannelActivations[MotorChannel.GiantFiber];
-            if (fleeActivation > bestActivation)
-            {
-                bestActivation = fleeActivation;
-                bestAction = FlyAction.Flee;
-                bestHeading = encoder.EscapeHeading ?? 0f;
-            }
-
-            // Check attack
-            float attackActivation = ChannelActivations[MotorChannel.Attack];
-            if (attackActivation > bestActivation)
-            {
-                bestActivation = attackActivation;
-                bestAction = FlyAction.Attack;
-                bestHeading = encoder.ThreatBearing;
-            }
-
-            // Check foraging
-            float forageActivation = ChannelActivations[MotorChannel.Forage];
-            if (forageActivation > bestActivation)
-            {
-                bestActivation = forageActivation;
-                bestAction = FlyAction.Forage;
-                bestHeading = encoder.FoodBearing;
-            }
-
-            // Check forward movement
-            float forwardActivation = ChannelActivations[MotorChannel.ForwardWalk];
-            if (forwardActivation > bestActivation)
-            {
-                bestActivation = forwardActivation;
-                bestAction = FlyAction.MoveForward;
-            }
-
-            // Check turning (compute heading from left/right asymmetry)
-            float leftActivation = ChannelActivations[MotorChannel.TurnLeft];
-            float rightActivation = ChannelActivations[MotorChannel.TurnRight];
-            float turnActivation = Math.Max(leftActivation, rightActivation);
-            if (turnActivation > bestActivation)
-            {
-                bestActivation = turnActivation;
-                bestAction = FlyAction.TurnAndMove;
-                // Heading bias: positive = right, negative = left
-                float turnBias = (rightActivation - leftActivation) * (float)Math.PI * 0.5f;
-                bestHeading = HeadingAngle + turnBias;
-            }
-
-            // Grooming is a short idle action.
-            float groomActivation = ChannelActivations[MotorChannel.Groom];
-            if (groomActivation > bestActivation)
-            {
-                bestActivation = groomActivation;
-                bestAction = FlyAction.Groom;
-            }
-
-            float drinkActivation = ChannelActivations[MotorChannel.Drink];
-            if (drinkActivation > bestActivation)
-            {
-                bestActivation = drinkActivation;
-                bestAction = FlyAction.Drink;
-                bestHeading = 0f;
-            }
-
-            float toiletActivation = ChannelActivations[MotorChannel.UseToilet];
-            if (toiletActivation > bestActivation)
-            {
-                bestActivation = toiletActivation;
-                bestAction = FlyAction.UseToilet;
-                bestHeading = 0f;
-            }
-
-            float sleepActivation = ChannelActivations[MotorChannel.Sleep];
-            if (sleepActivation > bestActivation)
-            {
-                bestActivation = sleepActivation;
-                bestAction = FlyAction.Sleep;
-                bestHeading = 0f;
-            }
-
-            // A sampled destination is only a candidate. Its readout has to win.
-            void ConsiderTarget(MotorChannel channel, FlyAction action, float bearing)
-            {
-                if (ChannelActivations[channel] > bestActivation)
-                {
-                    bestActivation = ChannelActivations[channel];
-                    bestAction = action;
-                    bestHeading = bearing;
-                }
-            }
-            ConsiderTarget(MotorChannel.SeekCooler, FlyAction.SeekCooler, encoder.ThermalBearing);
-            ConsiderTarget(MotorChannel.SeekWarmer, FlyAction.SeekWarmer, encoder.ThermalBearing);
-            ConsiderTarget(MotorChannel.SeekLight, FlyAction.SeekLight, encoder.LightBearing);
-            foreach (var place in encoder.Places)
-                ConsiderTarget(place.Motor, place.Action, place.Bearing);
-
-            // If nothing above threshold, default to grooming or wandering
-            if (bestAction == FlyAction.None)
-            {
-                float totalActivity = 0f;
-                foreach (var kvp in ChannelActivations)
-                    totalActivity += kvp.Value;
-
-                if (totalActivity < 0.1f)
-                    bestAction = FlyAction.Groom;
-                else
-                    bestAction = FlyAction.MoveForward; // Default to gentle wandering
-            }
-
-            CurrentAction = bestAction;
-            HeadingAngle = bestHeading;
+            CurrentAction = totalActivity < 0.1f ? FlyAction.Groom : FlyAction.MoveForward;
+            HeadingAngle = 0f;
         }
 
         /// <summary>
